@@ -9,8 +9,8 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     @plausible = ProjectsRange::Plausible.generate(@real)
   end
 
-  test "generates 24 invoices strictly inside the real range, so min and max never change" do
-    assert_equal 24, @plausible.size
+  test "generates 36 invoices strictly inside the real range, so min and max never change" do
+    assert_equal 36, @plausible.size
     @plausible.each do |p|
       assert_operator p[:total], :>, @min
       assert_operator p[:total], :<, @max
@@ -35,12 +35,29 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     assert_equal @plausible, ContentConfig.projects_range[:plausible_projects]
   end
 
-  test "follows the real clusters: most invoices sit close to a real project" do
-    sigma = (@max - @min) * ProjectsRange::Plausible::SIGMA_RATIO
-    near = @plausible.count do |p|
-      @real.any? { |r| (r[:total] - p[:total]).abs <= 2 * sigma }
+  test "reproduces the real density: crowded zones get more, empty zones stay empty" do
+    bins = 12
+    width = (@max - @min).fdiv(bins)
+    histogram = lambda do |projects|
+      counts = Array.new(bins, 0)
+      projects.each { |p| counts[[ ((p[:total] - @min) / width).floor, bins - 1 ].min] += 1 }
+      counts
     end
-    assert_operator near, :>=, (@plausible.size * 0.6).ceil
+    real = histogram.call(@real)
+    plausible = histogram.call(@plausible)
+    scale = @plausible.size.fdiv(@real.size)
+
+    real.zip(plausible).each_with_index do |(r, pl), i|
+      # Zones with no real project get no plausible invoice either...
+      assert_equal 0, pl, "bin #{i} has no real project but #{pl} plausible ones" if r.zero?
+      # ...and the others are filled in proportion to the real ones.
+      assert_in_delta r * scale, pl, [ 3, r * scale * 0.6 ].max, "bin #{i}: real #{r}, plausible #{pl}"
+    end
+  end
+
+  test "Resources never exceed the highest real Resources (the scale of the orange bars)" do
+    max_resources = @real.map { |p| p[:resources] }.max
+    assert(@plausible.all? { |p| p[:resources] <= max_resources })
   end
 
   test "employees and revenue stay nil while the real projects lack them" do

@@ -7,7 +7,7 @@ require "application_system_test_case"
 # tooltip and the discreet toggle adding the plausible invoices (on by default).
 class ProjectsRangeTest < ApplicationSystemTestCase
   REAL = 16
-  PLAUSIBLE = 24
+  PLAUSIBLE = 36
 
   setup do
     @user = users(:one)
@@ -66,7 +66,7 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Range dei progetti"
     assert_text "Ogni barra è un progetto Bravo concluso."
     assert_text "Analisi e Servizi"
-    assert_text "quota sul totale"
+    assert_text "importo"
     assert_selector "[data-project-id]", count: REAL + PLAUSIBLE
     assert_selector "[data-testid='plausible-toggle'][aria-pressed='true']"
     assert_selector "[data-testid='range-min']", text: "€ 9.000"
@@ -76,6 +76,19 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     # Linear scale: the cheapest project sits left of the most expensive one.
     left_of = ->(id) { page.evaluate_script("document.querySelector('[data-project-id=\"#{id}\"]').getBoundingClientRect().left") }
     assert_operator left_of.call("P14"), :<, left_of.call("P02")
+
+    # Resources are drawn in value: P04 (the highest, € 47.260) fills the bar,
+    # P14 (€ 5.000) is about 5000/47260 of it.
+    ratio = ->(id) do
+      page.evaluate_script(<<~JS)
+        (() => {
+          const bar = document.querySelector('[data-project-id="#{id}"]')
+          return bar.querySelector('[data-resources-bar]').getBoundingClientRect().height / bar.getBoundingClientRect().height
+        })()
+      JS
+    end
+    assert_in_delta 1.0, ratio.call("P04"), 0.02
+    assert_in_delta 5000.0 / 47_260, ratio.call("P14"), 0.02
   end
 
   test "hovering a bar highlights it and opens the tooltip, always inside the screen" do

@@ -23,7 +23,7 @@ class ProjectsRangeControllerTest < ActionDispatch::IntegrationTest
     assert_equal 16, projects.size
     assert_equal 90420, projects.find { |p| p["id"] == "P02" }["total"]
     assert page.dig("props", "texts", "intro").present?
-    assert_equal 24, page.dig("props", "plausible_projects").size
+    assert_equal 36, page.dig("props", "plausible_projects").size
   end
 
   private

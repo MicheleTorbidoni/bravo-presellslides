@@ -8,18 +8,21 @@
   - ● Analisi e Servizi, ● Risorse;
   - Dipendenti e Fatturato ("n.d." finché il dato manca).
 - Vicino ai bordi il tooltip si sposta verso l'interno e non esce mai dallo schermo. Se sopra la striscia non c'è spazio, si apre sotto.
-- **Interruttore a sola icona**, molto discreto, a destra della legenda. È attivo a ogni apertura e aggiunge **24 fatture verosimili**, per circa 40 barre in tutto: hanno lo stesso aspetto e lo stesso tooltip delle reali e restano dentro il range reale.
+- **Interruttore a sola icona**, molto discreto, a destra della legenda. È attivo a ogni apertura e aggiunge **36 fatture verosimili**, per 52 barre in tutto. Si addensano dove si addensano le reali e lasciano vuote le zone vuote: hanno lo stesso aspetto e lo stesso tooltip delle reali e restano dentro il range reale.
+- La **barra arancione delle Risorse è in valore**: l'altezza è proporzionale all'importo in euro, con la Risorsa reale più alta (€ 47.260) a tutta altezza. In legenda la nota è "importo".
 - Spegnendolo restano i 16 progetti reali, con le etichette € 9.000 / € 90.420 invariate. Ricaricando la pagina le verosimili sono identiche a prima e l'interruttore è di nuovo attivo.
 
 ## Cosa è stato costruito
 
 ### Generazione delle verosimili (`app/models/projects_range/plausible.rb`)
-- `ProjectsRange::Plausible.generate(real_projects, count: 24, seed: SEED)` è una funzione pura con `Random.new(SEED)` (seed fisso `20_261_214`).
-- **Distribuzione**, con stima a nuclei sui totali reali:
-  - circa il 75% nasce accanto a un reale scelto a caso, con rumore gaussiano (Box-Muller, σ = 4% del range): così i cluster si addensano;
-  - circa il 25% è uniforme sul range, per coprire anche le zone vuote;
+- `ProjectsRange::Plausible.generate(real_projects, count: 36, seed: SEED)` è una funzione pura con `Random.new(SEED)`.
+- **Distribuzione**, con stima a nuclei **adattiva** sui totali reali, perché la densità delle verosimili ricalchi quella reale:
+  - ogni verosimile nasce accanto a un reale scelto a caso, tutti con la stessa probabilità: le zone affollate ricevono proporzionalmente più barre;
+  - il rumore gaussiano (Box-Muller) ha come σ la spaziatura locale di quel reale, cioè la distanza dal 2° vicino reale, limitata a 1,5–6% del range. È stretto nei cluster e più largo attorno ai progetti isolati, che quindi generano poche barre sparse e non nuovi cluster;
+  - non c'è più una componente uniforme (nella prima versione era il 25%): appiattiva la distribuzione e riempiva zone che nei reali sono vuote;
   - totali arrotondati a 50 € e accettati solo se **strettamente dentro** (min, max) dei reali, altrimenti riestratti: min e max non cambiano per costruzione.
-- Quota Risorse uniforme 20–55%, con `resources = round(total × quota)` e `analysis_services = total − resources`. Anno uniforme 2022–2026.
+- **Seed `1777`**: scelto fra i seed 1–2000 come quello il cui istogramma (12 fasce) è più vicino a quello reale scalato a 36, per ridurre il rumore di campionamento. Con i dati di oggi le fasce reali `[5,2,1,1,3,1,1,0,0,0,0,2]` diventano `[11,5,2,2,8,3,2,0,0,0,0,3]` verosimili. Se i dati cambiano, la generazione segue comunque la nuova densità (il seed potrà essere riottimizzato).
+- Quota Risorse uniforme 20–55%, con `resources = round(total × quota)` (limitata alla Risorsa reale più alta, la scala delle barre arancioni) e `analysis_services = total − resources`. Anno uniforme 2022–2026.
 - **Dipendenti e fatturato seguono la completezza dei reali**:
   - `nil` finché nessun reale li ha;
   - quando arriveranno, con probabilità pari alla quota di reali che li hanno, un valore reale a caso ±25% (fatturato arrotondato ai 10.000 €).
@@ -31,9 +34,10 @@
   - stato `withPlausible` (`useState(true)`, mai persistito);
   - unisce reali e verosimili e **ordina per totale**, così l'ordine di disegno non distingue i due gruppi;
   - calcola il range **solo sui reali** e lo passa a `RangeStrip`;
+  - calcola `resourcesMax` (Risorsa reale più alta), scala fissa delle barre arancioni;
   - pulsante icona `Layers` con `aria-pressed` e `aria-label` "Includi progetti di esempio".
 - `RangeStrip.tsx`:
-  - prop `range` esplicita;
+  - prop `range` e `resourcesMax` esplicite; barra arancione alta `resources / resourcesMax` (in valore, non più in quota sul totale), con `data-resources-bar`;
   - `onMouseMove` sulla striscia attiva la barra più vicina entro 12px (`nearestProject`), così restano raggiungibili anche le barre sovrapposte;
   - barra attiva `bg-accent-display` + `z-10`, le altre `opacity-40`; `data-active` per i test.
 - `RangeTooltip.tsx` (nuovo): renderizzato solo con una barra attiva, quindi mai in SSR. In `useLayoutEffect` misura tooltip, striscia e viewport e poi:
@@ -46,21 +50,23 @@
 
 ### Test
 - `test/models/projects_range_plausible_test.rb`:
-  - 24 elementi strettamente dentro il range, quindi min e max dell'insieme invariati;
+  - 36 elementi strettamente dentro il range, quindi min e max dell'insieme invariati;
   - coerenza A&S + Risorse = totale, quota 20–55%, anni 2022–2026, id univoci;
   - stabilità tra chiamate;
-  - aderenza ai cluster (almeno il 60% entro 2σ da un reale; oggi la quasi totalità);
+  - aderenza alla densità reale: istogramma a 12 fasce, zero verosimili dove non ci sono reali e le altre fasce in proporzione;
+  - Risorse mai sopra la Risorsa reale più alta;
   - dipendenti e fatturato `nil` con i dati attuali e valorizzati con reali sintetici completi.
-- `test/controllers/projects_range_controller_test.rb`: `plausible_projects` con 24 elementi.
+- `test/controllers/projects_range_controller_test.rb`: `plausible_projects` con 36 elementi.
 - `test/system/projects_range_test.rb`:
-  - 40 barre e interruttore attivo all'apertura;
+  - 52 barre e interruttore attivo all'apertura;
+  - barra Risorse in valore (P04 a tutta altezza, P14 circa 5.000/47.260);
   - hover su una barra centrale (P07) e sulle estreme (P14, P02): barra attiva, altre attenuate, contenuto del tooltip con "n.d.", rect dentro la viewport;
   - uscendo dalla striscia il tooltip si chiude;
   - interruttore spento → 16 barre con min e max invariati;
-  - ricarica → interruttore attivo e id e posizioni delle 40 barre identici;
+  - ricarica → interruttore attivo e id e posizioni delle 52 barre identici;
   - mobile senza scroll orizzontale.
 - Screenshot: `tmp/screenshots/projects-range-m22-tooltip-{center,edge}-{light,dark}.png`, `projects-range-m22-real-only.png`, `projects-range-mobile-{light,dark}.png`.
-- Risultato: `bin/rails test` 181/181, `bin/rails test:system` 38/38 (con `CI=1` dopo `RAILS_ENV=test bin/vite build --force`, workaround d'ambiente descritto nel log di M21).
+- Risultato: `bin/rails test` 182/182, `bin/rails test:system` 38/38 (con `CI=1` dopo `RAILS_ENV=test bin/vite build --force`, workaround d'ambiente descritto nel log di M21).
 
 ## Decisioni prese
 
@@ -70,8 +76,11 @@
 - **Colore del tooltip e della barra attiva: `accent-display`** (scelta dell'utente), cioè ciano scuro con testo bianco in chiaro e ciano chiaro con testo scuro in scuro. Nessun nuovo token.
 
 ## Deviazioni dal PRD
+- **36 verosimili invece di "circa 24"** (52 barre invece di circa 40) e **nessuna verosimile nelle zone vuote** (il PRD diceva "qualcuna nelle zone vuote"): su richiesta dell'utente, la verosimiglianza sta nel rispettare zone più cariche e meno cariche come nei reali.
+- **Risorse in valore e non in quota sul totale** (il PRD M21 diceva "alta quanto la quota Risorse"): su richiesta dell'utente. Legenda "Risorse (importo)".
 
 - **Nessun suggerimento visibile sull'interruttore**: il PRD prevedeva "un tooltip comprensibile al commerciale"; su richiesta dell'utente l'icona non ha hint visibili, solo un `aria-label` per gli screen reader.
 - **Colore primario**: `accent-display` dell'app (ciano) invece del blu del mockup, come già in M21 per la freccia.
 - Nel tooltip l'anno sta sotto il totale, entrambi allineati a destra come il totale del mockup.
 - La verifica nel browser è stata fatta con Chrome headless nei test di sistema (hover centrale ed estremo, on/off, ricarica, chiaro e scuro, mobile).
+- Test instabile preesistente, non legato a M22: `HubspotSimulatorTest` (`skip_intro` preme la freccia 10 volte con attese di 0,2s) a volte non arriva in fondo all'intro; rilanciato passa.
