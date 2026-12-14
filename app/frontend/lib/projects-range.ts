@@ -45,3 +45,41 @@ export function formatEuro(value: number): string {
   const digits = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")
   return `€ ${sign}${digits}`
 }
+
+// Shown in the tooltip wherever a value is missing.
+export const NOT_AVAILABLE = "n.d."
+
+// Compact amount for revenue: "3,5M", "850k", "900". Deterministic (no Intl).
+export function formatCompact(value: number): string {
+  const abs = Math.abs(value)
+  const fmt = (n: number) => {
+    const s = n.toFixed(1).replace(/\.0$/, "")
+    return s.replace(".", ",")
+  }
+  if (abs >= 1_000_000_000) return `${fmt(value / 1_000_000_000)}G`
+  if (abs >= 1_000_000) return `${fmt(value / 1_000_000)}M`
+  if (abs >= 1_000) return `${fmt(value / 1_000)}k`
+  return String(Math.round(value))
+}
+
+// The project whose bar is closest to a horizontal pixel offset on the strip,
+// or null when none is within maxDistancePx. Used by the hover handler, so
+// overlapping bars stay reachable without per-bar hit areas.
+export function nearestProject<T extends { total: number }>(
+  xPx: number,
+  widthPx: number,
+  projects: T[],
+  range: Range,
+  maxDistancePx = 12,
+): T | null {
+  let best: T | null = null
+  let bestDistance = Infinity
+  for (const p of projects) {
+    const distance = Math.abs((xPercent(p.total, range) / 100) * widthPx - xPx)
+    if (distance < bestDistance) {
+      best = p
+      bestDistance = distance
+    }
+  }
+  return bestDistance <= maxDistancePx ? best : null
+}

@@ -1,10 +1,14 @@
+import * as React from "react"
 import { cn } from "@/lib/utils"
 import {
   formatEuro,
-  rangeOf,
+  nearestProject,
   xPercent,
+  type ProjectsRangeTexts,
+  type Range,
   type RangeProject,
 } from "@/lib/projects-range"
+import { RangeTooltip } from "@/components/projects-range/RangeTooltip"
 
 // The horizontal strip of the "Range dei progetti" page. Every project is a
 // thin, semi-transparent green bar placed linearly by its total: where projects
@@ -13,32 +17,71 @@ import {
 // min and max labels, each flag pointing at its bar, joined by an arrow.
 //
 // Pure HTML/CSS with %-based positions: responsive without measuring the DOM,
-// and identical on SSR and client. Each bar is its own element
-// ([data-project-id]) so hover/tooltip can hook onto it later.
-export function RangeStrip({ projects }: { projects: RangeProject[] }) {
-  const range = rangeOf(projects)
+// and identical on SSR and client. `range` is passed in explicitly (computed on
+// the real projects only), so adding plausible invoices never moves min/max.
+//
+// Hover (M22): the bar nearest to the cursor becomes active — highlighted in
+// the primary colour, the others dimmed — and the tooltip opens above it.
+export function RangeStrip({
+  projects,
+  range,
+  legend,
+}: {
+  projects: RangeProject[]
+  range: Range
+  legend: ProjectsRangeTexts["legend"]
+}) {
+  const stripRef = React.useRef<HTMLDivElement>(null)
+  const [activeId, setActiveId] = React.useState<string | null>(null)
+  const active = projects.find((p) => p.id === activeId) ?? null
   const minX = xPercent(range.min, range)
   const maxX = xPercent(range.max, range)
+
+  function handleMouseMove(event: React.MouseEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const hit = nearestProject(event.clientX - rect.left, rect.width, projects, range)
+    setActiveId(hit?.id ?? null)
+  }
 
   return (
     <div className="w-full">
       <div
+        ref={stripRef}
         className="relative h-36 w-full border-y-2 border-hairline bg-accent-faded sm:h-48"
         data-testid="range-strip"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setActiveId(null)}
       >
-        {projects.map((p) => (
-          <div
-            key={p.id}
-            data-project-id={p.id}
-            className="absolute inset-y-2 w-1.5 -translate-x-1/2 bg-chart-analysis/55 sm:w-2"
-            style={{ left: `${xPercent(p.total, range)}%` }}
-          >
+        {projects.map((p) => {
+          const isActive = p.id === activeId
+          return (
             <div
-              className="absolute inset-x-0 bottom-0 bg-chart-resources/75"
-              style={{ height: `${(p.resources_share * 100).toFixed(2)}%` }}
-            />
-          </div>
-        ))}
+              key={p.id}
+              data-project-id={p.id}
+              data-active={isActive || undefined}
+              className={cn(
+                "absolute inset-y-2 w-1.5 -translate-x-1/2 transition-opacity duration-150 sm:w-2",
+                isActive ? "z-10 bg-accent-display" : "bg-chart-analysis/55",
+                active && !isActive && "opacity-40",
+              )}
+              style={{ left: `${xPercent(p.total, range)}%` }}
+            >
+              <div
+                className="absolute inset-x-0 bottom-0 bg-chart-resources/75"
+                style={{ height: `${(p.resources_share * 100).toFixed(2)}%` }}
+              />
+            </div>
+          )
+        })}
+
+        {active && (
+          <RangeTooltip
+            project={active}
+            xPct={xPercent(active.total, range)}
+            stripRef={stripRef}
+            legend={legend}
+          />
+        )}
       </div>
 
       {projects.length > 0 && (
@@ -51,7 +94,6 @@ export function RangeStrip({ projects }: { projects: RangeProject[] }) {
     </div>
   )
 }
-
 // A dark label with a small flag on top: for the min the flag sits on the
 // label's left edge (aligned to the bar), for the max on its right edge.
 function RangeLabel({

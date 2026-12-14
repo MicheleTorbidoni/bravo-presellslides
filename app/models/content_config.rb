@@ -241,7 +241,8 @@ module ContentConfig
     # The total is never stored: it is always resources + analysis_services, and
     # resources_share is resources / total. employees/revenue are optional (nil
     # until recovered). Returns { texts:, projects: [ { id:, year:, resources:,
-    # analysis_services:, total:, resources_share:, employees:, revenue: } ] }.
+    # analysis_services:, total:, resources_share:, employees:, revenue: } ],
+    # plausible_projects: [ same shape ] } — see ProjectsRange::Plausible (M22).
     def projects_range
       raw = load_config("projects-range")
       projects = raw.fetch(:projects).map do |p|
@@ -259,7 +260,11 @@ module ContentConfig
           revenue: p[:revenue]
         }
       end
-      { texts: raw.fetch(:texts), projects: projects }
+      {
+        texts: raw.fetch(:texts),
+        projects: projects,
+        plausible_projects: ProjectsRange::Plausible.generate(projects)
+      }
     end
 
     # Clears the in-memory cache. Mainly useful in tests.
