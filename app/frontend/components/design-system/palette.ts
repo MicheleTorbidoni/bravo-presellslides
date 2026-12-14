@@ -104,6 +104,24 @@ export const SPLASH: PaletteEntry[] = [
   },
 ];
 
+// Data-visualisation series colours (Fase 9 — Range dei progetti). Use them
+// only for chart marks; pair with Tailwind's opacity modifier (e.g.
+// bg-chart-analysis/40) so overlapping marks saturate.
+export const CHART: PaletteEntry[] = [
+  {
+    name: "chart-analysis",
+    utility: "bg-chart-analysis",
+    hexLight: "oklch(74% 0.16 128)",
+    hexDark: "oklch(78% 0.17 130)",
+  },
+  {
+    name: "chart-resources",
+    utility: "bg-chart-resources",
+    hexLight: "oklch(77% 0.17 62)",
+    hexDark: "oklch(78% 0.16 60)",
+  },
+];
+
 export const FONTS = {
   display: "Stack Sans Text",
   body: "DM Sans",

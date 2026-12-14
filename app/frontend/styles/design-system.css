@@ -28,6 +28,9 @@
   --color-danger: oklch(64% 0.22 25);
   --color-danger-faded: oklch(96% 0.025 25);
   --color-danger-display: oklch(55% 0.20 25);
+  /* Data-viz series (Fase 9 — Range dei progetti) */
+  --color-chart-analysis: oklch(74% 0.16 128);
+  --color-chart-resources: oklch(77% 0.17 62);
 }
 
 .dark {
@@ -46,6 +49,8 @@
   --color-danger: oklch(72% 0.20 22);
   --color-danger-faded: oklch(22% 0.05 22);
   --color-danger-display: oklch(82% 0.18 22);
+  --color-chart-analysis: oklch(78% 0.17 130);
+  --color-chart-resources: oklch(78% 0.16 60);
 }
 
 @layer base {

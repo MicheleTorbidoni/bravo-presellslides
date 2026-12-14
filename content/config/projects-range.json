@@ -1,0 +1,33 @@
+{
+  "texts": {
+    "intro": "Ogni barra è un progetto Bravo concluso. Il costo finale dipende da scelte e analisi che emergono solo approfondendo: il vostro progetto può collocarsi in qualunque punto di questo range.",
+    "legend": {
+      "analysis": "Analisi e Servizi",
+      "resources": "Risorse",
+      "resources_hint": "quota sul totale"
+    }
+  },
+  "plausible": {
+    "bands": [
+      { "from": 56000, "to": 85400, "count": 6 }
+    ]
+  },
+  "projects": [
+    { "id": "P01", "year": 2022, "resources": 4250, "analysis_services": 5975, "employees": null, "revenue": null },
+    { "id": "P02", "year": 2022, "resources": 45000, "analysis_services": 45420, "employees": null, "revenue": null },
+    { "id": "P03", "year": 2022, "resources": 16548, "analysis_services": 24952, "employees": null, "revenue": null },
+    { "id": "P04", "year": 2022, "resources": 47260, "analysis_services": 38240, "employees": null, "revenue": null },
+    { "id": "P05", "year": 2023, "resources": 11334, "analysis_services": 26166, "employees": null, "revenue": null },
+    { "id": "P06", "year": 2024, "resources": 6300, "analysis_services": 9420, "employees": null, "revenue": null },
+    { "id": "P07", "year": 2024, "resources": 22900, "analysis_services": 30612, "employees": null, "revenue": null },
+    { "id": "P08", "year": 2024, "resources": 9000, "analysis_services": 10375, "employees": null, "revenue": null },
+    { "id": "P09", "year": 2024, "resources": 8600, "analysis_services": 20314, "employees": null, "revenue": null },
+    { "id": "P10", "year": 2026, "resources": 11080, "analysis_services": 23720, "employees": null, "revenue": null },
+    { "id": "P11", "year": 2026, "resources": 14829, "analysis_services": 31671, "employees": null, "revenue": null },
+    { "id": "P12", "year": 2026, "resources": 9000, "analysis_services": 7450, "employees": null, "revenue": null },
+    { "id": "P13", "year": 2026, "resources": 4000, "analysis_services": 7155, "employees": null, "revenue": null },
+    { "id": "P14", "year": 2026, "resources": 5000, "analysis_services": 4000, "employees": null, "revenue": null },
+    { "id": "P15", "year": 2026, "resources": 4500, "analysis_services": 5459.38, "employees": null, "revenue": null },
+    { "id": "P16", "year": 2026, "resources": 8579, "analysis_services": 31421, "employees": null, "revenue": null }
+  ]
+}

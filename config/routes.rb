@@ -10,6 +10,9 @@ Rails.application.routes.draw do
 
   get "settings",  to: "settings#show",  as: :settings
 
+  # Fase 9 — internal "Range dei progetti" page (auth-gated).
+  get "projects-range", to: "projects_range#show", as: :projects_range
+
   resources :presale_sessions, only: %i[ index create update destroy ] do
     member do
       get :profiling
