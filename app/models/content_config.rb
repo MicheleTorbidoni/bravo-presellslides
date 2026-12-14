@@ -263,7 +263,9 @@ module ContentConfig
       {
         texts: raw.fetch(:texts),
         projects: projects,
-        plausible_projects: ProjectsRange::Plausible.generate(projects)
+        plausible_projects: ProjectsRange::Plausible.generate(
+          projects, bands: raw.dig(:plausible, :bands) || []
+        )
       }
     end
 

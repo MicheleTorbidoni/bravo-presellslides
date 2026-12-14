@@ -7,6 +7,11 @@
       "resources_hint": "importo"
     }
   },
+  "plausible": {
+    "bands": [
+      { "from": 56000, "to": 85400, "count": 6 }
+    ]
+  },
   "projects": [
     { "id": "P01", "year": 2022, "resources": 4250, "analysis_services": 5975, "employees": null, "revenue": null },
     { "id": "P02", "year": 2022, "resources": 45000, "analysis_services": 45420, "employees": null, "revenue": null },

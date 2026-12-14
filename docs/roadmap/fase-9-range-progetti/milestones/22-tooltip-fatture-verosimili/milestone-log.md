@@ -8,7 +8,7 @@
   - ● Analisi e Servizi, ● Risorse;
   - Dipendenti e Fatturato ("n.d." finché il dato manca).
 - Vicino ai bordi il tooltip si sposta verso l'interno e non esce mai dallo schermo. Se sopra la striscia non c'è spazio, si apre sotto.
-- **Interruttore a sola icona**, molto discreto, a destra della legenda. È attivo a ogni apertura e aggiunge **36 fatture verosimili**, per 52 barre in tutto. Si addensano dove si addensano le reali e lasciano vuote le zone vuote: hanno lo stesso aspetto e lo stesso tooltip delle reali e restano dentro il range reale.
+- **Interruttore a sola icona**, molto discreto, a destra della legenda. È attivo a ogni apertura e aggiunge **42 fatture verosimili**, per 58 barre in tutto. 36 si addensano dove si addensano le reali; altre 6 riempiono in modo irregolare la fascia € 56.000 – € 85.400, altrimenti vuota: hanno lo stesso aspetto e lo stesso tooltip delle reali e restano dentro il range reale.
 - La **barra arancione delle Risorse è in valore**: l'altezza è proporzionale all'importo in euro, con la Risorsa reale più alta (€ 47.260) a tutta altezza. In legenda la nota è "importo".
 - Spegnendolo restano i 16 progetti reali, con le etichette € 9.000 / € 90.420 invariate. Ricaricando la pagina le verosimili sono identiche a prima e l'interruttore è di nuovo attivo.
 
@@ -21,6 +21,13 @@
   - il rumore gaussiano (Box-Muller) ha come σ la spaziatura locale di quel reale, cioè la distanza dal 2° vicino reale, limitata a 1,5–6% del range. È stretto nei cluster e più largo attorno ai progetti isolati, che quindi generano poche barre sparse e non nuovi cluster;
   - non c'è più una componente uniforme (nella prima versione era il 25%): appiattiva la distribuzione e riempiva zone che nei reali sono vuote;
   - totali arrotondati a 50 € e accettati solo se **strettamente dentro** (min, max) dei reali, altrimenti riestratti: min e max non cambiano per costruzione.
+- **Fasce di riempimento** (`plausible.bands` in `projects-range.json`, oggi `[{ from: 56000, to: 85400, count: 6 }]`):
+  - aggiungono verosimili in una zona altrimenti vuota, oltre a quelle guidate dalla densità;
+  - usano un flusso casuale separato (`seed + 1`), quindi aggiungere o ritoccare una fascia non cambia le altre 36;
+  - dentro la fascia sono stratificate: 6 tratti uguali, una fattura in un punto casuale di ciascuno, quindi irregolari ma senza grumi;
+  - sono limitate strettamente dentro il range reale.
+
+  Oggi cadono a € 56.050, 61.700, 70.650, 73.900, 77.100, 84.800 (id S37–S42).
 - **Seed `1777`**: scelto fra i seed 1–2000 come quello il cui istogramma (12 fasce) è più vicino a quello reale scalato a 36, per ridurre il rumore di campionamento. Con i dati di oggi le fasce reali `[5,2,1,1,3,1,1,0,0,0,0,2]` diventano `[11,5,2,2,8,3,2,0,0,0,0,3]` verosimili. Se i dati cambiano, la generazione segue comunque la nuova densità (il seed potrà essere riottimizzato).
 - Quota Risorse uniforme 20–55%, con `resources = round(total × quota)` (limitata alla Risorsa reale più alta, la scala delle barre arancioni) e `analysis_services = total − resources`. Anno uniforme 2022–2026.
 - **Dipendenti e fatturato seguono la completezza dei reali**:
@@ -50,23 +57,24 @@
 
 ### Test
 - `test/models/projects_range_plausible_test.rb`:
-  - 36 elementi strettamente dentro il range, quindi min e max dell'insieme invariati;
+  - 36 elementi (senza fasce) strettamente dentro il range, quindi min e max dell'insieme invariati;
   - coerenza A&S + Risorse = totale, quota 20–55%, anni 2022–2026, id univoci;
   - stabilità tra chiamate;
   - aderenza alla densità reale: istogramma a 12 fasce, zero verosimili dove non ci sono reali e le altre fasce in proporzione;
   - Risorse mai sopra la Risorsa reale più alta;
+  - fascia configurata: 42 elementi in tutto, le prime 36 identiche a quelle senza fascia, le 6 della fascia dentro € 56.000 – € 85.400 con una per ogni sesto; fascia troppo larga limitata dentro il range;
   - dipendenti e fatturato `nil` con i dati attuali e valorizzati con reali sintetici completi.
-- `test/controllers/projects_range_controller_test.rb`: `plausible_projects` con 36 elementi.
+- `test/controllers/projects_range_controller_test.rb`: `plausible_projects` con 42 elementi.
 - `test/system/projects_range_test.rb`:
-  - 52 barre e interruttore attivo all'apertura;
+  - 58 barre e interruttore attivo all'apertura;
   - barra Risorse in valore (P04 a tutta altezza, P14 circa 5.000/47.260);
   - hover su una barra centrale (P07) e sulle estreme (P14, P02): barra attiva, altre attenuate, contenuto del tooltip con "n.d.", rect dentro la viewport;
   - uscendo dalla striscia il tooltip si chiude;
   - interruttore spento → 16 barre con min e max invariati;
-  - ricarica → interruttore attivo e id e posizioni delle 52 barre identici;
+  - ricarica → interruttore attivo e id e posizioni delle 58 barre identici;
   - mobile senza scroll orizzontale.
 - Screenshot: `tmp/screenshots/projects-range-m22-tooltip-{center,edge}-{light,dark}.png`, `projects-range-m22-real-only.png`, `projects-range-mobile-{light,dark}.png`.
-- Risultato: `bin/rails test` 182/182, `bin/rails test:system` 38/38 (con `CI=1` dopo `RAILS_ENV=test bin/vite build --force`, workaround d'ambiente descritto nel log di M21).
+- Risultato: `bin/rails test` 184/184, `bin/rails test:system` 38/38 (con `CI=1` dopo `RAILS_ENV=test bin/vite build --force`, workaround d'ambiente descritto nel log di M21).
 
 ## Decisioni prese
 
@@ -76,7 +84,9 @@
 - **Colore del tooltip e della barra attiva: `accent-display`** (scelta dell'utente), cioè ciano scuro con testo bianco in chiaro e ciano chiaro con testo scuro in scuro. Nessun nuovo token.
 
 ## Deviazioni dal PRD
-- **36 verosimili invece di "circa 24"** (52 barre invece di circa 40) e **nessuna verosimile nelle zone vuote** (il PRD diceva "qualcuna nelle zone vuote"): su richiesta dell'utente, la verosimiglianza sta nel rispettare zone più cariche e meno cariche come nei reali.
+- **42 verosimili invece di "circa 24"** (58 barre invece di circa 40), su richiesta dell'utente:
+  - 36 seguono la densità reale, rispettando zone più cariche e meno cariche;
+  - 6 riempiono esplicitamente la fascia € 56.000 – € 85.400 tramite una fascia configurabile. Le altre zone vuote restano vuote.
 - **Risorse in valore e non in quota sul totale** (il PRD M21 diceva "alta quanto la quota Risorse"): su richiesta dell'utente. Legenda "Risorse (importo)".
 
 - **Nessun suggerimento visibile sull'interruttore**: il PRD prevedeva "un tooltip comprensibile al commerciale"; su richiesta dell'utente l'icona non ha hint visibili, solo un `aria-label` per gli screen reader.

@@ -6,6 +6,8 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
   setup do
     @real = ContentConfig.projects_range[:projects]
     @min, @max = @real.map { |p| p[:total] }.minmax
+    @bands = [ { from: 56_000, to: 85_400, count: 6 } ]
+    # The density-driven invoices alone (no fill-in bands).
     @plausible = ProjectsRange::Plausible.generate(@real)
   end
 
@@ -32,7 +34,36 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
 
   test "is stable: the same invoices on every call" do
     assert_equal @plausible, ProjectsRange::Plausible.generate(@real)
-    assert_equal @plausible, ContentConfig.projects_range[:plausible_projects]
+    configured = ContentConfig.projects_range[:plausible_projects]
+    assert_equal configured, ProjectsRange::Plausible.generate(@real, bands: @bands)
+  end
+
+  test "the configured fill-in band adds 6 invoices between € 56.000 and € 85.400, spread across it" do
+    configured = ContentConfig.projects_range[:plausible_projects]
+    assert_equal 42, configured.size
+
+    # The density-driven invoices are untouched by the band...
+    assert_equal @plausible, configured.first(36)
+
+    # ...and the band ones sit inside it, one per sixth (no clumps).
+    band = configured.last(6)
+    band.each do |p|
+      assert_operator p[:total], :>=, 56_000
+      assert_operator p[:total], :<=, 85_400
+      assert_equal p[:total], p[:resources] + p[:analysis_services]
+      assert_includes 2022..2026, p[:year]
+    end
+    slot = (85_400 - 56_000) / 6.0
+    slots = band.map { |p| ((p[:total] - 56_000) / slot).floor.clamp(0, 5) }
+    assert_equal (0..5).to_a, slots.sort
+  end
+
+  test "a fill-in band is clipped strictly inside the real range" do
+    wide = ProjectsRange::Plausible.generate(@real, bands: [ { from: 0, to: 200_000, count: 10 } ])
+    wide.last(10).each do |p|
+      assert_operator p[:total], :>, @min
+      assert_operator p[:total], :<, @max
+    end
   end
 
   test "reproduces the real density: crowded zones get more, empty zones stay empty" do

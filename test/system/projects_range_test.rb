@@ -7,7 +7,7 @@ require "application_system_test_case"
 # tooltip and the discreet toggle adding the plausible invoices (on by default).
 class ProjectsRangeTest < ApplicationSystemTestCase
   REAL = 16
-  PLAUSIBLE = 36
+  PLAUSIBLE = 42
 
   setup do
     @user = users(:one)

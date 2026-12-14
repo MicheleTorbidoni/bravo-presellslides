@@ -44,7 +44,15 @@ module ProjectsRange
     # real_projects: [{ total:, employees:, revenue:, … }] (see
     # ContentConfig.projects_range). Returns [{ id: "S01", year:, resources:,
     # analysis_services:, total:, resources_share:, employees:, revenue: }].
-    def generate(real_projects, count: COUNT, seed: SEED)
+    #
+    # bands: optional fill-in bands from projects-range.json
+    # ([{ from:, to:, count: }]) that add `count` extra invoices inside an
+    # otherwise empty zone, on top of the density-driven ones. They use their
+    # own random stream (seed + 1), so adding or tweaking a band never changes
+    # the density-driven invoices. Within a band they are stratified: the band
+    # is split into `count` equal slots and one invoice falls at a random point
+    # of each — irregular, but without clumps.
+    def generate(real_projects, count: COUNT, seed: SEED, bands: [])
       totals = real_projects.map { |p| p[:total] }
       return [] if totals.size < 2
 
@@ -56,20 +64,47 @@ module ProjectsRange
       sigmas = local_sigmas(totals, span)
       max_resources = real_projects.map { |p| p[:resources] }.max
 
-      Array.new(count) do |i|
-        total = draw_total(rng, totals, sigmas, min, max)
-        share = rng.rand(SHARE_RANGE)
-        resources = [ (total * share).round, max_resources ].min
-        {
-          id: format("S%02d", i + 1),
-          year: rng.rand(YEARS),
-          resources: resources,
-          analysis_services: total - resources,
-          total: total,
-          resources_share: resources.fdiv(total),
-          employees: plausible_value(rng, real_projects, :employees)&.round,
-          revenue: plausible_value(rng, real_projects, :revenue)&.round(-4)
-        }
+      density = Array.new(count) do |i|
+        build(rng, draw_total(rng, totals, sigmas, min, max), i, real_projects, max_resources)
+      end
+
+      band_rng = Random.new(seed + 1)
+      band_totals = bands.flat_map { |band| band_totals(band_rng, band, min, max) }
+      fill = band_totals.each_with_index.map do |total, k|
+        build(band_rng, total, count + k, real_projects, max_resources)
+      end
+
+      density + fill
+    end
+
+    # One plausible invoice for a given total (index i → id "S<i+1>").
+    def build(rng, total, i, real_projects, max_resources)
+      share = rng.rand(SHARE_RANGE)
+      resources = [ (total * share).round, max_resources ].min
+      {
+        id: format("S%02d", i + 1),
+        year: rng.rand(YEARS),
+        resources: resources,
+        analysis_services: total - resources,
+        total: total,
+        resources_share: resources.fdiv(total),
+        employees: plausible_value(rng, real_projects, :employees)&.round,
+        revenue: plausible_value(rng, real_projects, :revenue)&.round(-4)
+      }
+    end
+
+    # The stratified totals of one fill-in band, clipped strictly inside
+    # (min, max) of the real totals and rounded to ROUND_TO.
+    def band_totals(rng, band, min, max)
+      from = [ band.fetch(:from), min + ROUND_TO ].max
+      to = [ band.fetch(:to), max - ROUND_TO ].min
+      n = band.fetch(:count).to_i
+      return [] if n <= 0 || to <= from
+
+      slot = (to - from).fdiv(n)
+      Array.new(n) do |k|
+        raw = from + slot * (k + rng.rand)
+        ((raw / ROUND_TO).round * ROUND_TO).clamp(from, to)
       end
     end
 
