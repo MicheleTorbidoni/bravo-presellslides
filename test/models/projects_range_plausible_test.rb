@@ -86,10 +86,6 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     end
   end
 
-  test "Resources never exceed the highest real Resources (the scale of the orange bars)" do
-    max_resources = @real.map { |p| p[:resources] }.max
-    assert(@plausible.all? { |p| p[:resources] <= max_resources })
-  end
 
   test "employees and revenue stay nil while the real projects lack them" do
     assert(@real.all? { |p| p[:employees].nil? && p[:revenue].nil? })

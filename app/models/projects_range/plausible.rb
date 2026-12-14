@@ -19,9 +19,7 @@
 #   few scattered bars instead of new clusters;
 # - every total is strictly inside (min, max) of the real ones, so the min/max
 #   labels never move.
-# Resources share is uniform in 20–55% (capped so Resources never exceed the
-# highest real Resources: the orange bars are drawn in value on that scale);
-# the year is uniform in 2022–2026.
+# Resources share is uniform in 20–55%, the year uniform in 2022–2026.
 # Employees / revenue follow the completeness of the real data: nil while the
 # real projects lack them, plausible values (a real one ±25%) once they exist.
 module ProjectsRange
@@ -62,25 +60,24 @@ module ProjectsRange
 
       rng = Random.new(seed)
       sigmas = local_sigmas(totals, span)
-      max_resources = real_projects.map { |p| p[:resources] }.max
 
       density = Array.new(count) do |i|
-        build(rng, draw_total(rng, totals, sigmas, min, max), i, real_projects, max_resources)
+        build(rng, draw_total(rng, totals, sigmas, min, max), i, real_projects)
       end
 
       band_rng = Random.new(seed + 1)
       band_totals = bands.flat_map { |band| band_totals(band_rng, band, min, max) }
       fill = band_totals.each_with_index.map do |total, k|
-        build(band_rng, total, count + k, real_projects, max_resources)
+        build(band_rng, total, count + k, real_projects)
       end
 
       density + fill
     end
 
     # One plausible invoice for a given total (index i → id "S<i+1>").
-    def build(rng, total, i, real_projects, max_resources)
+    def build(rng, total, i, real_projects)
       share = rng.rand(SHARE_RANGE)
-      resources = [ (total * share).round, max_resources ].min
+      resources = (total * share).round
       {
         id: format("S%02d", i + 1),
         year: rng.rand(YEARS),

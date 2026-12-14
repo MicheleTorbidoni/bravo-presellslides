@@ -66,7 +66,7 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Range dei progetti"
     assert_text "Ogni barra è un progetto Bravo concluso."
     assert_text "Analisi e Servizi"
-    assert_text "importo"
+    assert_text "quota sul totale"
     assert_selector "[data-project-id]", count: REAL + PLAUSIBLE
     assert_selector "[data-testid='plausible-toggle'][aria-pressed='true']"
     assert_selector "[data-testid='range-min']", text: "€ 9.000"
@@ -77,8 +77,8 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     left_of = ->(id) { page.evaluate_script("document.querySelector('[data-project-id=\"#{id}\"]').getBoundingClientRect().left") }
     assert_operator left_of.call("P14"), :<, left_of.call("P02")
 
-    # Resources are drawn in value: P04 (the highest, € 47.260) fills the bar,
-    # P14 (€ 5.000) is about 5000/47260 of it.
+    # The orange bar is the Resources share of the total: P04 (47.260 / 85.500)
+    # and P14 (5.000 / 9.000).
     ratio = ->(id) do
       page.evaluate_script(<<~JS)
         (() => {
@@ -87,8 +87,8 @@ class ProjectsRangeTest < ApplicationSystemTestCase
         })()
       JS
     end
-    assert_in_delta 1.0, ratio.call("P04"), 0.02
-    assert_in_delta 5000.0 / 47_260, ratio.call("P14"), 0.02
+    assert_in_delta 47_260.0 / 85_500, ratio.call("P04"), 0.02
+    assert_in_delta 5000.0 / 9000, ratio.call("P14"), 0.02
   end
 
   test "hovering a bar highlights it and opens the tooltip, always inside the screen" do

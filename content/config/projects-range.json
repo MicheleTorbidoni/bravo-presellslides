@@ -4,7 +4,7 @@
     "legend": {
       "analysis": "Analisi e Servizi",
       "resources": "Risorse",
-      "resources_hint": "importo"
+      "resources_hint": "quota sul totale"
     }
   },
   "plausible": {

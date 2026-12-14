@@ -31,14 +31,6 @@ export default function ProjectsRange({
   // it, so the min/max labels never move.
   const range = useMemo(() => rangeOf(projects), [projects])
 
-  // The orange bars are drawn in value, on a fixed scale: the highest real
-  // Resources reaches the full bar height (plausible ones never exceed it), so
-  // toggling the plausible invoices never rescales them.
-  const resourcesMax = useMemo(
-    () => Math.max(0, ...projects.map((p) => p.resources)),
-    [projects],
-  )
-
   // Real + plausible, sorted by total so the paint order doesn't single out
   // either group: in the view they are indistinguishable.
   const shown = useMemo(() => {
@@ -91,12 +83,7 @@ export default function ProjectsRange({
       </div>
 
       <div className="mt-4">
-        <RangeStrip
-          projects={shown}
-          range={range}
-          resourcesMax={resourcesMax}
-          legend={texts.legend}
-        />
+        <RangeStrip projects={shown} range={range} legend={texts.legend} />
       </div>
     </AppShell>
   )

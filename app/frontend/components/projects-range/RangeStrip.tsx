@@ -13,8 +13,7 @@ import { RangeTooltip } from "@/components/projects-range/RangeTooltip"
 // The horizontal strip of the "Range dei progetti" page. Every project is a
 // thin, semi-transparent green bar placed linearly by its total: where projects
 // cluster the bars overlap and the green saturates. An orange bar rises from
-// the bottom of each, its height proportional to the Resources amount in euro
-// (scale: `resourcesMax` = full bar height). Below: the
+// the bottom of each, as tall as the Resources share of the total. Below: the
 // min and max labels, each flag pointing at its bar, joined by an arrow.
 //
 // Pure HTML/CSS with %-based positions: responsive without measuring the DOM,
@@ -26,12 +25,10 @@ import { RangeTooltip } from "@/components/projects-range/RangeTooltip"
 export function RangeStrip({
   projects,
   range,
-  resourcesMax,
   legend,
 }: {
   projects: RangeProject[]
   range: Range
-  resourcesMax: number
   legend: ProjectsRangeTexts["legend"]
 }) {
   const stripRef = React.useRef<HTMLDivElement>(null)
@@ -72,7 +69,7 @@ export function RangeStrip({
               <div
                 data-resources-bar
                 className="absolute inset-x-0 bottom-0 bg-chart-resources/75"
-                style={{ height: `${resourcesHeightPct(p.resources, resourcesMax).toFixed(2)}%` }}
+                style={{ height: `${(p.resources_share * 100).toFixed(2)}%` }}
               />
             </div>
           )
@@ -98,13 +95,6 @@ export function RangeStrip({
     </div>
   )
 }
-// Height of the orange bar, in % of the bar: the Resources amount on the
-// fixed resourcesMax scale, capped at 100%.
-function resourcesHeightPct(resources: number, resourcesMax: number): number {
-  if (resourcesMax <= 0) return 0
-  return Math.min(100, (resources / resourcesMax) * 100)
-}
-
 // A dark label with a small flag on top: for the min the flag sits on the
 // label's left edge (aligned to the bar), for the max on its right edge.
 function RangeLabel({
