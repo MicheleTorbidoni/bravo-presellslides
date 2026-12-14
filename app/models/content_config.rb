@@ -236,6 +236,32 @@ module ContentConfig
       profiles
     end
 
+    # Fase 9 — the "Range dei progetti" page data (content/config/projects-range.json):
+    # page texts plus one entry per concluded project, anonymised (P01, P02, …).
+    # The total is never stored: it is always resources + analysis_services, and
+    # resources_share is resources / total. employees/revenue are optional (nil
+    # until recovered). Returns { texts:, projects: [ { id:, year:, resources:,
+    # analysis_services:, total:, resources_share:, employees:, revenue: } ] }.
+    def projects_range
+      raw = load_config("projects-range")
+      projects = raw.fetch(:projects).map do |p|
+        resources = p.fetch(:resources)
+        analysis = p.fetch(:analysis_services)
+        total = resources + analysis
+        {
+          id: p.fetch(:id),
+          year: p.fetch(:year),
+          resources: resources,
+          analysis_services: analysis,
+          total: total,
+          resources_share: total.positive? ? resources.fdiv(total) : 0.0,
+          employees: p[:employees],
+          revenue: p[:revenue]
+        }
+      end
+      { texts: raw.fetch(:texts), projects: projects }
+    end
+
     # Clears the in-memory cache. Mainly useful in tests.
     def reload!
       @cache = {}

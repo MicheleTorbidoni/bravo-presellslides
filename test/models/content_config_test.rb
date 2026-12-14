@@ -505,6 +505,39 @@ class ContentConfigTest < ActiveSupport::TestCase
     end
   end
 
+  test "projects_range exposes the 16 anonymised projects with computed total and Resources share" do
+    data = ContentConfig.projects_range
+    projects = data[:projects]
+
+    assert_equal 16, projects.size
+    assert_equal (1..16).map { |n| format("P%02d", n) }, projects.map { |p| p[:id] }
+    projects.each do |p|
+      assert_in_delta p[:resources] + p[:analysis_services], p[:total], 0.001
+      assert_in_delta p[:resources].fdiv(p[:total]), p[:resources_share], 0.0001
+      assert_includes 2022..2026, p[:year]
+    end
+
+    p15 = projects.find { |p| p[:id] == "P15" }
+    assert_in_delta 9959.38, p15[:total], 0.001
+
+    totals = projects.map { |p| p[:total] }
+    assert_equal 9000, totals.min
+    assert_equal 90420, totals.max
+
+    assert data[:texts][:intro].start_with?("Ogni barra è un progetto Bravo concluso.")
+    assert_equal "Analisi e Servizi", data[:texts][:legend][:analysis]
+    assert_equal "Risorse", data[:texts][:legend][:resources]
+  end
+
+  test "projects-range.json stores no totals and no sensitive or excluded fields" do
+    raw = JSON.parse(Rails.root.join("content/config/projects-range.json").read)
+    allowed = %w[id year resources analysis_services employees revenue]
+    raw["projects"].each do |p|
+      assert_equal allowed.sort, p.keys.sort, "unexpected keys in #{p["id"]}"
+      assert_match(/\AP\d{2}\z/, p["id"])
+    end
+  end
+
   private
     def seg_step1_url(criticality_id, segment:, profile: "ho-excel-bom-bom1")
       steps = ContentConfig.steps_for(

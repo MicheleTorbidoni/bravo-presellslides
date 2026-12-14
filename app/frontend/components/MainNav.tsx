@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, router, usePage } from "@inertiajs/react"
 import {
+  BarChart3,
   ChevronsLeft,
   ChevronsRight,
   ClipboardList,
@@ -39,6 +40,12 @@ const DEFAULT_NAV_ITEMS: NavItemDef[] = [
     icon: ClipboardList,
     label: "Sessioni",
     match: (url) => url.startsWith("/presale_sessions"),
+  },
+  {
+    href: "/projects-range",
+    icon: BarChart3,
+    label: "Range progetti",
+    match: (url) => url.startsWith("/projects-range"),
   },
 ]
 
@@ -243,6 +250,7 @@ function NavItem({
         href={href}
         onClick={onClick}
         aria-label={open ? undefined : label}
+        aria-current={active ? "page" : undefined}
         className={cn(
           "flex items-center gap-3 rounded-md no-underline",
           open ? "px-3 py-2" : "mx-auto h-9 w-9 justify-center",
