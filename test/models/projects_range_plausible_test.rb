@@ -32,6 +32,20 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     assert_equal @plausible.size, @plausible.map { |p| p[:id] }.uniq.size
   end
 
+  test "each invoice has a plausible Canone, within the total and the real shares ±20%" do
+    real_shares = @real.map { |p| p[:subscription_share] }
+    lo = real_shares.min * 0.8 - 0.001
+    hi = real_shares.max * 1.2 + 0.001
+    ContentConfig.projects_range[:plausible_projects].each do |p|
+      assert_operator p[:subscription], :>, 0
+      assert_operator p[:subscription], :<=, p[:analysis_services]
+      assert_equal p[:analysis_services] - p[:subscription], p[:analysis_net]
+      assert_operator p[:resources] + p[:subscription], :<=, p[:total]
+      assert_in_delta p[:subscription].fdiv(p[:total]), p[:subscription_share], 0.0001
+      assert_includes lo..hi, p[:subscription_share]
+    end
+  end
+
   test "is stable: the same invoices on every call" do
     assert_equal @plausible, ProjectsRange::Plausible.generate(@real)
     configured = ContentConfig.projects_range[:plausible_projects]
@@ -88,8 +102,24 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
 
 
   test "employees and revenue stay nil while the real projects lack them" do
-    assert(@real.all? { |p| p[:employees].nil? && p[:revenue].nil? })
-    assert(@plausible.all? { |p| p[:employees].nil? && p[:revenue].nil? })
+    bare = @real.map { |p| p.merge(employees: nil, revenue: nil) }
+    assert(ProjectsRange::Plausible.generate(bare).all? { |p| p[:employees].nil? && p[:revenue].nil? })
+  end
+
+  test "employees and revenue follow the real data without moving any bar" do
+    bare = @real.map { |p| p.merge(employees: nil, revenue: nil) }
+    without = ProjectsRange::Plausible.generate(bare)
+    strip = ->(list) { list.map { |p| p.except(:employees, :revenue) } }
+    assert_equal strip.call(without), strip.call(@plausible)
+
+    emp = @real.filter_map { |p| p[:employees] }
+    rev = @real.filter_map { |p| p[:revenue] }
+    assert(@plausible.all? { |p| p[:revenue] })
+    assert_operator @plausible.count { |p| p[:employees] }, :>=, (@plausible.size * 0.75).floor
+    @plausible.each do |p|
+      assert_includes (emp.min * 0.75).floor..(emp.max * 1.25).ceil, p[:employees] if p[:employees]
+      assert_includes (rev.min * 0.75 - 10_000)..(rev.max * 1.25 + 10_000), p[:revenue]
+    end
   end
 
   test "employees and revenue get plausible values once the real projects have them" do

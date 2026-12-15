@@ -517,6 +517,21 @@ class ContentConfigTest < ActiveSupport::TestCase
       assert_includes 2022..2026, p[:year]
     end
 
+    projects.each do |p|
+      assert_operator p[:subscription], :>, 0
+      assert_in_delta p[:analysis_services] - p[:subscription], p[:analysis_net], 0.001
+      assert_in_delta p[:subscription].fdiv(p[:total]), p[:subscription_share], 0.0001
+    end
+    assert_equal 15, projects.count { |p| p[:employees] }
+    assert(projects.all? { |p| p[:revenue] })
+
+    p07 = projects.find { |p| p[:id] == "P07" }
+    assert_equal 240, p07[:employees]
+    assert_equal 28_364_427, p07[:revenue]
+    assert_equal 5000, p07[:subscription]
+    assert_equal 25_612, p07[:analysis_net]
+    assert_equal 1575, projects.find { |p| p[:id] == "P15" }[:subscription]
+
     p15 = projects.find { |p| p[:id] == "P15" }
     assert_in_delta 9959.38, p15[:total], 0.001
 
@@ -527,11 +542,12 @@ class ContentConfigTest < ActiveSupport::TestCase
     assert data[:texts][:intro].start_with?("Ogni barra è un progetto Bravo concluso.")
     assert_equal "Analisi e Servizi", data[:texts][:legend][:analysis]
     assert_equal "Risorse", data[:texts][:legend][:resources]
+    assert_equal "Canone", data[:texts][:legend][:subscription]
   end
 
   test "projects-range.json stores no totals and no sensitive or excluded fields" do
     raw = JSON.parse(Rails.root.join("content/config/projects-range.json").read)
-    allowed = %w[id year resources analysis_services employees revenue]
+    allowed = %w[id year resources analysis_services subscription employees revenue]
     raw["projects"].each do |p|
       assert_equal allowed.sort, p.keys.sort, "unexpected keys in #{p["id"]}"
       assert_match(/\AP\d{2}\z/, p["id"])
