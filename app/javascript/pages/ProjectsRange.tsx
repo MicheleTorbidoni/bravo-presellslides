@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Head } from "@inertiajs/react"
-import { Layers } from "lucide-react"
+import { Euro, Layers, Users } from "lucide-react"
 import { AppShell } from "@/components/AppShell"
+import { RangeHistogram } from "@/components/projects-range/RangeHistogram"
 import { RangeStrip } from "@/components/projects-range/RangeStrip"
 import { cn } from "@/lib/utils"
 import {
+  formatCompact,
   rangeOf,
   type ProjectsRangeTexts,
   type RangeProject,
@@ -26,6 +28,13 @@ export default function ProjectsRange({
   // On by default on every visit, never remembered (same initial state on SSR
   // and client).
   const [withPlausible, setWithPlausible] = useState(true)
+  // The two histograms under the strip: off on every visit, never remembered.
+  const [showRevenue, setShowRevenue] = useState(false)
+  const [showEmployees, setShowEmployees] = useState(false)
+  // Hovered project, shared by the strip and the histograms.
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const revenueOf = useCallback((p: RangeProject) => p.revenue, [])
+  const employeesOf = useCallback((p: RangeProject) => p.employees, [])
 
   // The range is always the real one: plausible invoices sit strictly inside
   // it, so the min/max labels never move.
@@ -69,27 +78,106 @@ export default function ProjectsRange({
             <span className="text-ink-muted">({texts.legend.resources_hint})</span>
           </li>
         </ul>
-        {/* Deliberately discreet: icon only, muted, no visible hint. */}
-        <button
-          type="button"
-          aria-pressed={withPlausible}
-          aria-label="Includi progetti di esempio"
-          data-testid="plausible-toggle"
-          onClick={() => setWithPlausible((v) => !v)}
-          className={cn(
-            "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-surface",
-            withPlausible
-              ? "text-ink-muted/60 hover:text-ink-muted"
-              : "text-ink-muted/30 hover:text-ink-muted/60",
-          )}
-        >
-          <Layers className="h-4 w-4" />
-        </button>
+        {/* Deliberately discreet: icons only, muted, no visible hint. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <IconToggle
+            pressed={showRevenue}
+            onToggle={() => setShowRevenue((v) => !v)}
+            label="Mostra istogramma del fatturato"
+            testId="revenue-toggle"
+          >
+            <Euro className="h-4 w-4" />
+          </IconToggle>
+          <IconToggle
+            pressed={showEmployees}
+            onToggle={() => setShowEmployees((v) => !v)}
+            label="Mostra istogramma dei dipendenti"
+            testId="employees-toggle"
+          >
+            <Users className="h-4 w-4" />
+          </IconToggle>
+          <IconToggle
+            pressed={withPlausible}
+            onToggle={() => setWithPlausible((v) => !v)}
+            label="Includi progetti di esempio"
+            testId="plausible-toggle"
+          >
+            <Layers className="h-4 w-4" />
+          </IconToggle>
+        </div>
       </div>
 
       <div className="mt-4">
-        <RangeStrip projects={shown} range={range} legend={texts.legend} />
+        <RangeStrip
+          projects={shown}
+          range={range}
+          legend={texts.legend}
+          activeId={activeId}
+          onActiveChange={setActiveId}
+        />
+        {showRevenue && (
+          <RangeHistogram
+            title="Fatturato"
+            hint="scala logaritmica"
+            testId="revenue-histogram"
+            projects={shown}
+            realProjects={projects}
+            range={range}
+            value={revenueOf}
+            format={formatCompact}
+            activeId={activeId}
+            onActiveChange={setActiveId}
+          />
+        )}
+        {showEmployees && (
+          <RangeHistogram
+            title="Dipendenti"
+            hint="scala logaritmica"
+            testId="employees-histogram"
+            projects={shown}
+            realProjects={projects}
+            range={range}
+            value={employeesOf}
+            format={(v) => String(Math.round(v))}
+            activeId={activeId}
+            onActiveChange={setActiveId}
+          />
+        )}
       </div>
     </AppShell>
+  )
+}
+
+// Small, muted icon-only toggle (aria-pressed), shared by the three controls
+// next to the legend.
+function IconToggle({
+  pressed,
+  onToggle,
+  label,
+  testId,
+  children,
+}: {
+  pressed: boolean
+  onToggle: () => void
+  label: string
+  testId: string
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-label={label}
+      data-testid={testId}
+      onClick={onToggle}
+      className={cn(
+        "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-surface",
+        pressed
+          ? "text-ink-muted/60 hover:text-ink-muted"
+          : "text-ink-muted/30 hover:text-ink-muted/60",
+      )}
+    >
+      {children}
+    </button>
   )
 }

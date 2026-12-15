@@ -179,6 +179,47 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_equal before, bar_layout
   end
 
+  test "the revenue and employees histograms are aligned with the bars and share the hover" do
+    visit projects_range_path
+    set_theme("light")
+    assert_selector "[data-testid='revenue-toggle'][aria-pressed='false']"
+    assert_selector "[data-testid='employees-toggle'][aria-pressed='false']"
+    assert_no_selector "[data-testid='revenue-histogram']"
+
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id]", count: REAL + PLAUSIBLE
+    # Only P15 lacks employees among the real projects; plausible ones follow
+    # the same completeness, so a few columns are missing here.
+    assert_no_selector "[data-testid='employees-histogram'] [data-histogram-id='P15']"
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P15']"
+
+    # Same x as the bar above.
+    x = ->(sel) { page.evaluate_script("(() => { const r = document.querySelector(#{sel.to_json}).getBoundingClientRect(); return r.left + r.width / 2 })()") }
+    assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='revenue-histogram'] [data-histogram-id='P07']"), 1
+    assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='employees-histogram'] [data-histogram-id='P07']"), 1
+
+    # Hovering a bar highlights its columns in both histograms.
+    hover_bar("P07")
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P07'][data-active]"
+    assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P07'][data-active]"
+    page.save_screenshot("tmp/screenshots/projects-range-histograms-light.png")
+
+    # And hovering a column highlights the bar above.
+    column = find("[data-testid='revenue-histogram'] [data-histogram-id='P14']")
+    page.driver.browser.action.move_to(column.native).perform
+    assert_selector "[data-project-id='P14'][data-active]"
+    assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P14'][data-active]"
+
+    set_theme("dark")
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    hover_bar("P02")
+    page.save_screenshot("tmp/screenshots/projects-range-histograms-dark.png")
+  ensure
+    set_theme("light")
+  end
+
   test "at phone width the page has no horizontal scroll" do
     page.driver.browser.manage.window.resize_to(390, 900)
     visit projects_range_path

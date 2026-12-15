@@ -23,18 +23,24 @@ import { RangeTooltip } from "@/components/projects-range/RangeTooltip"
 // the real projects only), so adding plausible invoices never moves min/max.
 //
 // Hover (M22): the bar nearest to the cursor becomes active — highlighted in
-// the primary colour, the others dimmed — and the tooltip opens above it.
+// the primary colour, the others dimmed — and the tooltip opens above it. The
+// active id is owned by the page, so the histograms below highlight the same
+// project.
 export function RangeStrip({
   projects,
   range,
   legend,
+  activeId,
+  onActiveChange,
 }: {
   projects: RangeProject[]
   range: Range
   legend: ProjectsRangeTexts["legend"]
+  activeId: string | null
+  onActiveChange: (id: string | null) => void
 }) {
   const stripRef = React.useRef<HTMLDivElement>(null)
-  const [activeId, setActiveId] = React.useState<string | null>(null)
+  const setActiveId = onActiveChange
   const active = projects.find((p) => p.id === activeId) ?? null
   const minX = xPercent(range.min, range)
   const maxX = xPercent(range.max, range)

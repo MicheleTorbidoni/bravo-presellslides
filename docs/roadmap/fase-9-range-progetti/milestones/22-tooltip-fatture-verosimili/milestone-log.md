@@ -126,3 +126,27 @@
   - verosimili: barre invariate con o senza dati aziendali, valori nel range reale ±25%, fatturato sempre presente, dipendenti in proporzione ai reali;
   - tooltip: P07 "240" e "28,4M", P14 "42M", P15 "n.d." e "6,3M".
 - Risultato: `bin/rails test` 185/185, `bin/rails test:system` 38/38.
+
+## Aggiunta successiva — Istogrammi di fatturato e dipendenti (dicembre 2026)
+
+### Novità nell'app
+- Accanto all'interruttore delle verosimili ci sono due nuove icone discrete: **€** (fatturato) e **persone** (dipendenti). Sono spente a ogni apertura.
+- Accese, mostrano sotto il grafico un istogramma ciascuna. Ogni colonna sta alla stessa x della barra del progetto sopra, ed è alta quanto il suo fatturato o il numero di dipendenti, in **scala logaritmica**. Accanto al titolo c'è il valore massimo.
+- Passando sulle barre del grafico principale si evidenziano anche le colonne corrispondenti, e le altre si attenuano. Funziona anche al contrario, passando sulle colonne. Il tooltip resta sul grafico principale.
+
+### Dettagli
+- `RangeHistogram.tsx` (nuovo):
+  - colonne `absolute` con lo stesso `xPercent` delle barre;
+  - scala log fissata sui valori reali ±25% (il jitter delle verosimili), quindi l'interruttore delle verosimili non la cambia;
+  - altezza minima 8%, così nessuna colonna è piatta;
+  - colonna assente se il valore manca (oggi i dipendenti di P15 e di alcune verosimili).
+- Lo stato di hover (`activeId`) passa da `RangeStrip` alla pagina ed è condiviso tra striscia e istogrammi.
+- I tre interruttori sono un piccolo componente locale `IconToggle` in `ProjectsRange.tsx`, con `aria-pressed` e `aria-label` e nessun suggerimento visibile.
+- **Perché la scala log:** il fatturato va da € 0,7M a € 203M; in scala lineare quasi tutte le colonne sarebbero schiacciate.
+- Test di sistema:
+  - interruttori spenti all'apertura;
+  - 58 colonne di fatturato, nessuna colonna dipendenti per P15;
+  - colonne allineate alla barra entro 1px;
+  - hover sulla barra → colonne attive in entrambi gli istogrammi, hover sulla colonna → barra attiva;
+  - screenshot chiaro e scuro.
+- Risultato: `bin/rails test` 185/185, `bin/rails test:system` 39/39.
