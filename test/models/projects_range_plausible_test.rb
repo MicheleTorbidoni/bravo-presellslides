@@ -32,6 +32,20 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     assert_equal @plausible.size, @plausible.map { |p| p[:id] }.uniq.size
   end
 
+  test "each invoice has a plausible Canone, within the total and the real shares ±20%" do
+    real_shares = @real.map { |p| p[:subscription_share] }
+    lo = real_shares.min * 0.8 - 0.001
+    hi = real_shares.max * 1.2 + 0.001
+    ContentConfig.projects_range[:plausible_projects].each do |p|
+      assert_operator p[:subscription], :>, 0
+      assert_operator p[:subscription], :<=, p[:analysis_services]
+      assert_equal p[:analysis_services] - p[:subscription], p[:analysis_net]
+      assert_operator p[:resources] + p[:subscription], :<=, p[:total]
+      assert_in_delta p[:subscription].fdiv(p[:total]), p[:subscription_share], 0.0001
+      assert_includes lo..hi, p[:subscription_share]
+    end
+  end
+
   test "is stable: the same invoices on every call" do
     assert_equal @plausible, ProjectsRange::Plausible.generate(@real)
     configured = ContentConfig.projects_range[:plausible_projects]

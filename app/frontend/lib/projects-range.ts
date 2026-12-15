@@ -6,16 +6,24 @@ export type RangeProject = {
   id: string
   year: number
   resources: number
-  analysis_services: number
+  analysis_services: number // incl. the Canone (Excel: Macro + Canone + Servizi)
+  subscription: number // the Canone
+  analysis_net: number // analysis_services without the Canone
   total: number
   resources_share: number
+  subscription_share: number
   employees: number | null
   revenue: number | null
 }
 
 export type ProjectsRangeTexts = {
   intro: string
-  legend: { analysis: string; resources: string; resources_hint: string }
+  legend: {
+    analysis: string
+    resources: string
+    subscription: string
+    resources_hint: string
+  }
 }
 
 export type Range = { min: number; max: number }

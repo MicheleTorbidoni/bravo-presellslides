@@ -20,6 +20,10 @@
 # - every total is strictly inside (min, max) of the real ones, so the min/max
 #   labels never move.
 # Resources share is uniform in 20–55%, the year uniform in 2022–2026.
+# The Canone (subscription) share of the total is a real one picked at random,
+# jittered ±20% — drawn from its own random stream (seed + 2), so adding it did
+# not move any of the existing invoices; it never exceeds what is left after
+# Resources.
 # Employees / revenue follow the completeness of the real data: nil while the
 # real projects lack them, plausible values (a real one ±25%) once they exist.
 module ProjectsRange
@@ -36,6 +40,7 @@ module ProjectsRange
     YEARS = (2022..2026)
     ROUND_TO = 50
     JITTER = 0.25
+    SUBSCRIPTION_JITTER = 0.20
 
     module_function
 
@@ -71,7 +76,22 @@ module ProjectsRange
         build(band_rng, total, count + k, real_projects)
       end
 
-      density + fill
+      sub_rng = Random.new(seed + 2)
+      (density + fill).map { |invoice| with_subscription(sub_rng, invoice, real_projects) }
+    end
+
+    # Adds the Canone to an invoice: a real subscription share jittered ±20%,
+    # capped so Resources + Canone stay within the total.
+    def with_subscription(rng, invoice, real_projects)
+      shares = real_projects.filter_map { |p| p[:subscription_share] }
+      share = shares.empty? ? 0.0 : shares.sample(random: rng) * (1 + rng.rand(-SUBSCRIPTION_JITTER..SUBSCRIPTION_JITTER))
+      total = invoice[:total]
+      subscription = [ (total * share).round, invoice[:analysis_services] ].min
+      invoice.merge(
+        subscription: subscription,
+        analysis_net: invoice[:analysis_services] - subscription,
+        subscription_share: subscription.fdiv(total)
+      )
     end
 
     # One plausible invoice for a given total (index i → id "S<i+1>").

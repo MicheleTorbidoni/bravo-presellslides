@@ -12,8 +12,10 @@ import { RangeTooltip } from "@/components/projects-range/RangeTooltip"
 
 // The horizontal strip of the "Range dei progetti" page. Every project is a
 // thin, semi-transparent green bar placed linearly by its total: where projects
-// cluster the bars overlap and the green saturates. An orange bar rises from
-// the bottom of each, as tall as the Resources share of the total. Below: the
+// cluster the bars overlap and the green saturates (Analisi e Servizi without
+// the Canone). An orange bar rises from the bottom of each, as tall as the
+// Resources share of the total, and a blue one sits on top of it, as tall as
+// the Canone share of the total. Below: the
 // min and max labels, each flag pointing at its bar, joined by an arrow.
 //
 // Pure HTML/CSS with %-based positions: responsive without measuring the DOM,
@@ -70,6 +72,14 @@ export function RangeStrip({
                 data-resources-bar
                 className="absolute inset-x-0 bottom-0 bg-chart-resources/75"
                 style={{ height: `${(p.resources_share * 100).toFixed(2)}%` }}
+              />
+              <div
+                data-subscription-bar
+                className="absolute inset-x-0 bg-chart-subscription/75"
+                style={{
+                  bottom: `${(p.resources_share * 100).toFixed(2)}%`,
+                  height: `${(p.subscription_share * 100).toFixed(2)}%`,
+                }}
               />
             </div>
           )

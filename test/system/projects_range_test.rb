@@ -11,6 +11,9 @@ class ProjectsRangeTest < ApplicationSystemTestCase
 
   setup do
     @user = users(:one)
+    # Desktop width (the nav rail is hidden below lg): don't depend on the
+    # phone-width test having restored the window.
+    page.driver.browser.manage.window.resize_to(1400, 1400)
     visit login_path
     react_fill "email", @user.email
     react_fill "password", "password"
@@ -67,6 +70,7 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_text "Ogni barra è un progetto Bravo concluso."
     assert_text "Analisi e Servizi"
     assert_text "quota sul totale"
+    assert_text "Canone"
     assert_selector "[data-project-id]", count: REAL + PLAUSIBLE
     assert_selector "[data-testid='plausible-toggle'][aria-pressed='true']"
     assert_selector "[data-testid='range-min']", text: "€ 9.000"
@@ -89,6 +93,19 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     end
     assert_in_delta 47_260.0 / 85_500, ratio.call("P04"), 0.02
     assert_in_delta 5000.0 / 9000, ratio.call("P14"), 0.02
+
+    # The blue Canone bar sits on top of the orange one, as tall as the Canone
+    # share of the total: P04 10.000 / 85.500.
+    blue = page.evaluate_script(<<~JS)
+      (() => {
+        const bar = document.querySelector('[data-project-id="P04"]')
+        const orange = bar.querySelector('[data-resources-bar]').getBoundingClientRect()
+        const sub = bar.querySelector('[data-subscription-bar]').getBoundingClientRect()
+        return [sub.height / bar.getBoundingClientRect().height, Math.abs(sub.bottom - orange.top)]
+      })()
+    JS
+    assert_in_delta 10_000.0 / 85_500, blue[0], 0.02
+    assert_operator blue[1], :<, 1.5
   end
 
   test "hovering a bar highlights it and opens the tooltip, always inside the screen" do
@@ -100,7 +117,9 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_includes tip.text, "€ 53.512"
     assert_includes tip.text, "2024"
     assert_includes tip.text, "Analisi e Servizi"
-    assert_includes tip.text, "€ 30.612"
+    assert_includes tip.text, "€ 25.612" # Analisi e Servizi without the Canone
+    assert_includes tip.text, "Canone"
+    assert_includes tip.text, "€ 5.000"
     assert_includes tip.text, "€ 22.900"
     assert_includes tip.text, "Dipendenti"
     assert_includes tip.text, "Fatturato"

@@ -91,3 +91,19 @@
 - Nel tooltip l'anno sta sotto il totale, entrambi allineati a destra come il totale del mockup.
 - La verifica nel browser è stata fatta con Chrome headless nei test di sistema (hover centrale ed estremo, on/off, ricarica, chiaro e scuro, mobile).
 - Test instabile preesistente, non legato a M22: `HubspotSimulatorTest` (`skip_intro` preme la freccia 10 volte con attese di 0,2s) a volte non arriva in fondo all'intro; rilanciato passa.
+
+## Aggiunta successiva — Canone (dicembre 2026)
+
+### Novità nell'app
+- Ogni barra mostra anche il **Canone**: un segmento **blu** appoggiato sopra quello arancione delle Risorse, alto quanto la quota Canone sul totale. Il verde a tutta altezza rappresenta Analisi e Servizi senza il Canone.
+- In legenda compare "● Canone (quota sul totale)", tra Analisi e Servizi e Risorse.
+- Nel tooltip "Analisi e Servizi" mostra l'importo senza Canone, seguito dalla riga "● Canone € …". Il totale non cambia, quindi le barre restano dove sono.
+
+### Dettagli
+- `projects-range.json`: nuovo campo `subscription` per progetto, cioè il "Prezzo di vendita canone" dell'Excel (abbinato per Risorse e Analisi e Servizi; nel repo ci sono solo i valori, nessun nome). `analysis_services` resta il valore dell'Excel (Macro + Canone + Servizi). Nuova etichetta `legend.subscription` = "Canone".
+- `ContentConfig.projects_range`: in più `subscription`, `analysis_net` (= `analysis_services − subscription`) e `subscription_share` (= `subscription / total`).
+- Verosimili: il Canone è la quota di un reale scelto a caso, ±20%. Esce da un flusso casuale separato (`seed + 2`), quindi totali, Risorse, anni e posizioni delle 42 verosimili sono rimasti identici. Il Canone non supera mai Analisi e Servizi.
+- Nuovo token `--color-chart-subscription` (blu, chiaro e scuro), documentato su `/admin/design-system` → Colors → Chart.
+- Tooltip più compatto (totale `text-xl`, spaziature ridotte): con la riga in più deve restare sopra la striscia invece di aprirsi sotto e coprire le etichette min/max.
+- Test: valori del Canone e campi calcolati, coerenza del Canone delle verosimili, altezza e posizione del segmento blu (P04: 10.000 / 85.500, appoggiato sull'arancione), contenuto del tooltip (P07: A&S € 25.612, Canone € 5.000). Il test di sistema ora riporta la finestra a 1400px nel `setup`, perché dipendeva dall'ordine dei test.
+- Risultato: `bin/rails test` 184/184, `bin/rails test:system` 38/38.

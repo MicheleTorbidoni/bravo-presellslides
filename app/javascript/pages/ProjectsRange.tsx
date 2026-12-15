@@ -59,6 +59,11 @@ export default function ProjectsRange({
             {texts.legend.analysis}
           </li>
           <li className="m-0 flex items-center gap-2">
+            <span aria-hidden className="h-3 w-3 rounded-full bg-chart-subscription" />
+            {texts.legend.subscription}
+            <span className="text-ink-muted">({texts.legend.resources_hint})</span>
+          </li>
+          <li className="m-0 flex items-center gap-2">
             <span aria-hidden className="h-3 w-3 rounded-full bg-chart-resources" />
             {texts.legend.resources}
             <span className="text-ink-muted">({texts.legend.resources_hint})</span>
