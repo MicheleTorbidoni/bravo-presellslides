@@ -120,6 +120,12 @@ export const CHART: PaletteEntry[] = [
     hexLight: "oklch(77% 0.17 62)",
     hexDark: "oklch(78% 0.16 60)",
   },
+  {
+    name: "chart-subscription",
+    utility: "bg-chart-subscription",
+    hexLight: "oklch(56% 0.14 252)",
+    hexDark: "oklch(68% 0.14 252)",
+  },
 ];
 
 export const FONTS = {

@@ -11,6 +11,9 @@ class ProjectsRangeTest < ApplicationSystemTestCase
 
   setup do
     @user = users(:one)
+    # Desktop width (the nav rail is hidden below lg): don't depend on the
+    # phone-width test having restored the window.
+    page.driver.browser.manage.window.resize_to(1400, 1400)
     visit login_path
     react_fill "email", @user.email
     react_fill "password", "password"
@@ -67,6 +70,7 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_text "Ogni barra è un progetto Bravo concluso."
     assert_text "Analisi e Servizi"
     assert_text "quota sul totale"
+    assert_text "Canone"
     assert_selector "[data-project-id]", count: REAL + PLAUSIBLE
     assert_selector "[data-testid='plausible-toggle'][aria-pressed='true']"
     assert_selector "[data-testid='range-min']", text: "€ 9.000"
@@ -89,6 +93,19 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     end
     assert_in_delta 47_260.0 / 85_500, ratio.call("P04"), 0.02
     assert_in_delta 5000.0 / 9000, ratio.call("P14"), 0.02
+
+    # The blue Canone bar sits on top of the orange one, as tall as the Canone
+    # share of the total: P04 10.000 / 85.500.
+    blue = page.evaluate_script(<<~JS)
+      (() => {
+        const bar = document.querySelector('[data-project-id="P04"]')
+        const orange = bar.querySelector('[data-resources-bar]').getBoundingClientRect()
+        const sub = bar.querySelector('[data-subscription-bar]').getBoundingClientRect()
+        return [sub.height / bar.getBoundingClientRect().height, Math.abs(sub.bottom - orange.top)]
+      })()
+    JS
+    assert_in_delta 10_000.0 / 85_500, blue[0], 0.02
+    assert_operator blue[1], :<, 1.5
   end
 
   test "hovering a bar highlights it and opens the tooltip, always inside the screen" do
@@ -100,11 +117,14 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_includes tip.text, "€ 53.512"
     assert_includes tip.text, "2024"
     assert_includes tip.text, "Analisi e Servizi"
-    assert_includes tip.text, "€ 30.612"
+    assert_includes tip.text, "€ 25.612" # Analisi e Servizi without the Canone
+    assert_includes tip.text, "Canone"
+    assert_includes tip.text, "€ 5.000"
     assert_includes tip.text, "€ 22.900"
     assert_includes tip.text, "Dipendenti"
     assert_includes tip.text, "Fatturato"
-    assert_includes tip.text, "n.d."
+    assert_includes tip.text, "240"
+    assert_includes tip.text, "28,4M"
     assert tooltip_inside_viewport?
     assert_selector "[data-project-id].opacity-40", minimum: REAL
     page.save_screenshot("tmp/screenshots/projects-range-m22-tooltip-center-light.png")
@@ -112,7 +132,12 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     # The extreme bars: the tooltip shifts inwards instead of leaving the screen.
     tip = hover_bar("P14")
     assert_includes tip.text, "€ 9.000"
+    assert_includes tip.text, "42M"
     assert tooltip_inside_viewport?
+    # P15 has no headcount yet: shown as "n.d.".
+    tip = hover_bar("P15")
+    assert_includes tip.text, "n.d."
+    assert_includes tip.text, "6,3M"
     tip = hover_bar("P02")
     assert_includes tip.text, "€ 90.420"
     assert tooltip_inside_viewport?
@@ -152,6 +177,47 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_selector "[data-testid='plausible-toggle'][aria-pressed='true']"
     assert_selector "[data-project-id]", count: REAL + PLAUSIBLE
     assert_equal before, bar_layout
+  end
+
+  test "the revenue and employees histograms are aligned with the bars and share the hover" do
+    visit projects_range_path
+    set_theme("light")
+    assert_selector "[data-testid='revenue-toggle'][aria-pressed='false']"
+    assert_selector "[data-testid='employees-toggle'][aria-pressed='false']"
+    assert_no_selector "[data-testid='revenue-histogram']"
+
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id]", count: REAL + PLAUSIBLE
+    # Only P15 lacks employees among the real projects; plausible ones follow
+    # the same completeness, so a few columns are missing here.
+    assert_no_selector "[data-testid='employees-histogram'] [data-histogram-id='P15']"
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P15']"
+
+    # Same x as the bar above.
+    x = ->(sel) { page.evaluate_script("(() => { const r = document.querySelector(#{sel.to_json}).getBoundingClientRect(); return r.left + r.width / 2 })()") }
+    assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='revenue-histogram'] [data-histogram-id='P07']"), 1
+    assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='employees-histogram'] [data-histogram-id='P07']"), 1
+
+    # Hovering a bar highlights its columns in both histograms.
+    hover_bar("P07")
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P07'][data-active]"
+    assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P07'][data-active]"
+    page.save_screenshot("tmp/screenshots/projects-range-histograms-light.png")
+
+    # And hovering a column highlights the bar above.
+    column = find("[data-testid='revenue-histogram'] [data-histogram-id='P14']")
+    page.driver.browser.action.move_to(column.native).perform
+    assert_selector "[data-project-id='P14'][data-active]"
+    assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P14'][data-active]"
+
+    set_theme("dark")
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    hover_bar("P02")
+    page.save_screenshot("tmp/screenshots/projects-range-histograms-dark.png")
+  ensure
+    set_theme("light")
   end
 
   test "at phone width the page has no horizontal scroll" do

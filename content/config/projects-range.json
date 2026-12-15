@@ -4,6 +4,7 @@
     "legend": {
       "analysis": "Analisi e Servizi",
       "resources": "Risorse",
+      "subscription": "Canone",
       "resources_hint": "quota sul totale"
     }
   },
@@ -13,21 +14,21 @@
     ]
   },
   "projects": [
-    { "id": "P01", "year": 2022, "resources": 4250, "analysis_services": 5975, "employees": null, "revenue": null },
-    { "id": "P02", "year": 2022, "resources": 45000, "analysis_services": 45420, "employees": null, "revenue": null },
-    { "id": "P03", "year": 2022, "resources": 16548, "analysis_services": 24952, "employees": null, "revenue": null },
-    { "id": "P04", "year": 2022, "resources": 47260, "analysis_services": 38240, "employees": null, "revenue": null },
-    { "id": "P05", "year": 2023, "resources": 11334, "analysis_services": 26166, "employees": null, "revenue": null },
-    { "id": "P06", "year": 2024, "resources": 6300, "analysis_services": 9420, "employees": null, "revenue": null },
-    { "id": "P07", "year": 2024, "resources": 22900, "analysis_services": 30612, "employees": null, "revenue": null },
-    { "id": "P08", "year": 2024, "resources": 9000, "analysis_services": 10375, "employees": null, "revenue": null },
-    { "id": "P09", "year": 2024, "resources": 8600, "analysis_services": 20314, "employees": null, "revenue": null },
-    { "id": "P10", "year": 2026, "resources": 11080, "analysis_services": 23720, "employees": null, "revenue": null },
-    { "id": "P11", "year": 2026, "resources": 14829, "analysis_services": 31671, "employees": null, "revenue": null },
-    { "id": "P12", "year": 2026, "resources": 9000, "analysis_services": 7450, "employees": null, "revenue": null },
-    { "id": "P13", "year": 2026, "resources": 4000, "analysis_services": 7155, "employees": null, "revenue": null },
-    { "id": "P14", "year": 2026, "resources": 5000, "analysis_services": 4000, "employees": null, "revenue": null },
-    { "id": "P15", "year": 2026, "resources": 4500, "analysis_services": 5459.38, "employees": null, "revenue": null },
-    { "id": "P16", "year": 2026, "resources": 8579, "analysis_services": 31421, "employees": null, "revenue": null }
+    { "id": "P01", "year": 2022, "resources": 4250, "analysis_services": 5975, "subscription": 1100, "employees": 37, "revenue": 8700000 },
+    { "id": "P02", "year": 2022, "resources": 45000, "analysis_services": 45420, "subscription": 9950, "employees": 119, "revenue": 34614029 },
+    { "id": "P03", "year": 2022, "resources": 16548, "analysis_services": 24952, "subscription": 4000, "employees": 20, "revenue": 2690993 },
+    { "id": "P04", "year": 2022, "resources": 47260, "analysis_services": 38240, "subscription": 10000, "employees": 71, "revenue": 14845322 },
+    { "id": "P05", "year": 2023, "resources": 11334, "analysis_services": 26166, "subscription": 2250, "employees": 3, "revenue": 694093 },
+    { "id": "P06", "year": 2024, "resources": 6300, "analysis_services": 9420, "subscription": 2420, "employees": 181, "revenue": 203302413 },
+    { "id": "P07", "year": 2024, "resources": 22900, "analysis_services": 30612, "subscription": 5000, "employees": 240, "revenue": 28364427 },
+    { "id": "P08", "year": 2024, "resources": 9000, "analysis_services": 10375, "subscription": 2700, "employees": 13, "revenue": 3382023 },
+    { "id": "P09", "year": 2024, "resources": 8600, "analysis_services": 20314, "subscription": 4564, "employees": 25, "revenue": 5651981 },
+    { "id": "P10", "year": 2026, "resources": 11080, "analysis_services": 23720, "subscription": 3600, "employees": 7, "revenue": 890040 },
+    { "id": "P11", "year": 2026, "resources": 14829, "analysis_services": 31671, "subscription": 4000, "employees": 28, "revenue": 2278548 },
+    { "id": "P12", "year": 2026, "resources": 9000, "analysis_services": 7450, "subscription": 3850, "employees": 22, "revenue": 1367922 },
+    { "id": "P13", "year": 2026, "resources": 4000, "analysis_services": 7155, "subscription": 2280, "employees": 19, "revenue": 7053217 },
+    { "id": "P14", "year": 2026, "resources": 5000, "analysis_services": 4000, "subscription": 1000, "employees": 196, "revenue": 42040085 },
+    { "id": "P15", "year": 2026, "resources": 4500, "analysis_services": 5459.38, "subscription": 1575, "employees": null, "revenue": 6320820 },
+    { "id": "P16", "year": 2026, "resources": 8579, "analysis_services": 31421, "subscription": 4800, "employees": 9, "revenue": 764012 }
   ]
 }

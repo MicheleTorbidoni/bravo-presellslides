@@ -239,23 +239,31 @@ module ContentConfig
     # Fase 9 — the "Range dei progetti" page data (content/config/projects-range.json):
     # page texts plus one entry per concluded project, anonymised (P01, P02, …).
     # The total is never stored: it is always resources + analysis_services, and
-    # resources_share is resources / total. employees/revenue are optional (nil
+    # resources_share is resources / total. analysis_services is the Excel value
+    # (Valore Macro + Canone + Servizi): subscription (the Canone) is part of it,
+    # so analysis_net = analysis_services - subscription and subscription_share
+    # = subscription / total (the blue segment of each bar). employees/revenue are optional (nil
     # until recovered). Returns { texts:, projects: [ { id:, year:, resources:,
-    # analysis_services:, total:, resources_share:, employees:, revenue: } ],
+    # analysis_services:, subscription:, analysis_net:, total:, resources_share:,
+    # subscription_share:, employees:, revenue: } ],
     # plausible_projects: [ same shape ] } — see ProjectsRange::Plausible (M22).
     def projects_range
       raw = load_config("projects-range")
       projects = raw.fetch(:projects).map do |p|
         resources = p.fetch(:resources)
         analysis = p.fetch(:analysis_services)
+        subscription = p[:subscription] || 0
         total = resources + analysis
         {
           id: p.fetch(:id),
           year: p.fetch(:year),
           resources: resources,
           analysis_services: analysis,
+          subscription: subscription,
+          analysis_net: analysis - subscription,
           total: total,
           resources_share: total.positive? ? resources.fdiv(total) : 0.0,
+          subscription_share: total.positive? ? subscription.fdiv(total) : 0.0,
           employees: p[:employees],
           revenue: p[:revenue]
         }

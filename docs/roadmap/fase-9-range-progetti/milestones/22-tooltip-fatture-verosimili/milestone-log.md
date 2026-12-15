@@ -91,3 +91,62 @@
 - Nel tooltip l'anno sta sotto il totale, entrambi allineati a destra come il totale del mockup.
 - La verifica nel browser è stata fatta con Chrome headless nei test di sistema (hover centrale ed estremo, on/off, ricarica, chiaro e scuro, mobile).
 - Test instabile preesistente, non legato a M22: `HubspotSimulatorTest` (`skip_intro` preme la freccia 10 volte con attese di 0,2s) a volte non arriva in fondo all'intro; rilanciato passa.
+
+## Aggiunta successiva — Canone (dicembre 2026)
+
+### Novità nell'app
+- Ogni barra mostra anche il **Canone**: un segmento **blu** appoggiato sopra quello arancione delle Risorse, alto quanto la quota Canone sul totale. Il verde a tutta altezza rappresenta Analisi e Servizi senza il Canone.
+- In legenda compare "● Canone (quota sul totale)", tra Analisi e Servizi e Risorse.
+- Nel tooltip "Analisi e Servizi" mostra l'importo senza Canone, seguito dalla riga "● Canone € …". Il totale non cambia, quindi le barre restano dove sono.
+
+### Dettagli
+- `projects-range.json`: nuovo campo `subscription` per progetto, cioè il "Prezzo di vendita canone" dell'Excel (abbinato per Risorse e Analisi e Servizi; nel repo ci sono solo i valori, nessun nome). `analysis_services` resta il valore dell'Excel (Macro + Canone + Servizi). Nuova etichetta `legend.subscription` = "Canone".
+- `ContentConfig.projects_range`: in più `subscription`, `analysis_net` (= `analysis_services − subscription`) e `subscription_share` (= `subscription / total`).
+- Verosimili: il Canone è la quota di un reale scelto a caso, ±20%. Esce da un flusso casuale separato (`seed + 2`), quindi totali, Risorse, anni e posizioni delle 42 verosimili sono rimasti identici. Il Canone non supera mai Analisi e Servizi.
+- Nuovo token `--color-chart-subscription` (blu, chiaro e scuro), documentato su `/admin/design-system` → Colors → Chart.
+- Tooltip più compatto (totale `text-xl`, spaziature ridotte): con la riga in più deve restare sopra la striscia invece di aprirsi sotto e coprire le etichette min/max.
+- Test: valori del Canone e campi calcolati, coerenza del Canone delle verosimili, altezza e posizione del segmento blu (P04: 10.000 / 85.500, appoggiato sull'arancione), contenuto del tooltip (P07: A&S € 25.612, Canone € 5.000). Il test di sistema ora riporta la finestra a 1400px nel `setup`, perché dipendeva dall'ordine dei test.
+- Risultato: `bin/rails test` 184/184, `bin/rails test:system` 38/38.
+
+## Aggiunta successiva — Dipendenti e fatturato (dicembre 2026)
+
+### Novità nell'app
+- Nel tooltip ora compaiono **dipendenti e fatturato** di ogni progetto (es. "240" e "28,4M"). Resta "n.d." solo dove il dato manca: oggi i dipendenti di P15.
+- Le fatture verosimili mostrano dipendenti e fatturato plausibili, presi da un progetto reale scelto a caso ±25%. Non sono legati all'importo della fattura, in coerenza con il messaggio della pagina: il prezzo non dipende da organico o fatturato.
+
+### Dettagli
+- `projects-range.json`: `employees` e `revenue` valorizzati per P01–P16, legati solo agli id. **Fonti:**
+  - Anticipay per P03, P04, P05, P06, P07, P08, P10, P11, P12, P16;
+  - fonti pubbliche (Atoka, topaziende/Registro Imprese, aziende.it) per P01, P02, P09, P13, P14, P15.
+
+  P15 ha solo il fatturato: per i dipendenti era disponibile soltanto la fascia 50–99.
+- Verosimili: dipendenti e fatturato ora escono da un flusso casuale separato (`seed + 3`). Prima consumavano numeri dal flusso principale, e con i dati reali presenti avrebbero spostato tutte le barre. Il flusso principale continua a consumare gli stessi numeri di prima, quindi totali, Risorse, Canone e anni delle 42 verosimili sono identici.
+- Test:
+  - campi reali (15 dipendenti, 16 fatturati; P07 240 / 28.364.427);
+  - verosimili: barre invariate con o senza dati aziendali, valori nel range reale ±25%, fatturato sempre presente, dipendenti in proporzione ai reali;
+  - tooltip: P07 "240" e "28,4M", P14 "42M", P15 "n.d." e "6,3M".
+- Risultato: `bin/rails test` 185/185, `bin/rails test:system` 38/38.
+
+## Aggiunta successiva — Istogrammi di fatturato e dipendenti (dicembre 2026)
+
+### Novità nell'app
+- Accanto all'interruttore delle verosimili ci sono due nuove icone discrete: **€** (fatturato) e **persone** (dipendenti). Sono spente a ogni apertura.
+- Accese, mostrano sotto il grafico un istogramma ciascuna. Ogni colonna sta alla stessa x della barra del progetto sopra, ed è alta quanto il suo fatturato o il numero di dipendenti, in **scala logaritmica**. Accanto al titolo c'è il valore massimo.
+- Passando sulle barre del grafico principale si evidenziano anche le colonne corrispondenti, e le altre si attenuano. Funziona anche al contrario, passando sulle colonne. Il tooltip resta sul grafico principale.
+
+### Dettagli
+- `RangeHistogram.tsx` (nuovo):
+  - colonne `absolute` con lo stesso `xPercent` delle barre;
+  - scala log fissata sui valori reali ±25% (il jitter delle verosimili), quindi l'interruttore delle verosimili non la cambia;
+  - altezza minima 8%, così nessuna colonna è piatta;
+  - colonna assente se il valore manca (oggi i dipendenti di P15 e di alcune verosimili).
+- Lo stato di hover (`activeId`) passa da `RangeStrip` alla pagina ed è condiviso tra striscia e istogrammi.
+- I tre interruttori sono un piccolo componente locale `IconToggle` in `ProjectsRange.tsx`, con `aria-pressed` e `aria-label` e nessun suggerimento visibile.
+- **Perché la scala log:** il fatturato va da € 0,7M a € 203M; in scala lineare quasi tutte le colonne sarebbero schiacciate.
+- Test di sistema:
+  - interruttori spenti all'apertura;
+  - 58 colonne di fatturato, nessuna colonna dipendenti per P15;
+  - colonne allineate alla barra entro 1px;
+  - hover sulla barra → colonne attive in entrambi gli istogrammi, hover sulla colonna → barra attiva;
+  - screenshot chiaro e scuro.
+- Risultato: `bin/rails test` 185/185, `bin/rails test:system` 39/39.

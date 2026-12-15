@@ -31,6 +31,7 @@
   /* Data-viz series (Fase 9 — Range dei progetti) */
   --color-chart-analysis: oklch(74% 0.16 128);
   --color-chart-resources: oklch(77% 0.17 62);
+  --color-chart-subscription: oklch(56% 0.14 252);
 }
 
 .dark {
@@ -51,6 +52,7 @@
   --color-danger-display: oklch(82% 0.18 22);
   --color-chart-analysis: oklch(78% 0.17 130);
   --color-chart-resources: oklch(78% 0.16 60);
+  --color-chart-subscription: oklch(68% 0.14 252);
 }
 
 @layer base {
