@@ -77,7 +77,22 @@ module ProjectsRange
       end
 
       sub_rng = Random.new(seed + 2)
-      (density + fill).map { |invoice| with_subscription(sub_rng, invoice, real_projects) }
+      company_rng = Random.new(seed + 3)
+      (density + fill).map do |invoice|
+        with_company_data(company_rng, with_subscription(sub_rng, invoice, real_projects), real_projects)
+      end
+    end
+
+    # Employees / revenue from their own random stream (seed + 3), so they never
+    # shift totals or Canone: nil while no real project has them, otherwise a
+    # real value ±25% (with probability = share of real projects that have it).
+    # Deliberately not tied to the invoice size: the page's point is that price
+    # does not depend on headcount or revenue.
+    def with_company_data(rng, invoice, real_projects)
+      invoice.merge(
+        employees: plausible_value(rng, real_projects, :employees)&.round,
+        revenue: plausible_value(rng, real_projects, :revenue)&.round(-4)
+      )
     end
 
     # Adds the Canone to an invoice: a real subscription share jittered ±20%,
@@ -105,9 +120,9 @@ module ProjectsRange
         analysis_services: total - resources,
         total: total,
         resources_share: resources.fdiv(total),
-        employees: plausible_value(rng, real_projects, :employees)&.round,
-        revenue: plausible_value(rng, real_projects, :revenue)&.round(-4)
-      }
+        employees: nil, # filled by with_company_data (own stream)
+        revenue: nil
+      }.tap { 2.times { rng.rand } } # keeps the historical sequence: totals never move
     end
 
     # The stratified totals of one fill-in band, clipped strictly inside

@@ -522,7 +522,12 @@ class ContentConfigTest < ActiveSupport::TestCase
       assert_in_delta p[:analysis_services] - p[:subscription], p[:analysis_net], 0.001
       assert_in_delta p[:subscription].fdiv(p[:total]), p[:subscription_share], 0.0001
     end
+    assert_equal 15, projects.count { |p| p[:employees] }
+    assert(projects.all? { |p| p[:revenue] })
+
     p07 = projects.find { |p| p[:id] == "P07" }
+    assert_equal 240, p07[:employees]
+    assert_equal 28_364_427, p07[:revenue]
     assert_equal 5000, p07[:subscription]
     assert_equal 25_612, p07[:analysis_net]
     assert_equal 1575, projects.find { |p| p[:id] == "P15" }[:subscription]

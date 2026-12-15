@@ -107,3 +107,22 @@
 - Tooltip più compatto (totale `text-xl`, spaziature ridotte): con la riga in più deve restare sopra la striscia invece di aprirsi sotto e coprire le etichette min/max.
 - Test: valori del Canone e campi calcolati, coerenza del Canone delle verosimili, altezza e posizione del segmento blu (P04: 10.000 / 85.500, appoggiato sull'arancione), contenuto del tooltip (P07: A&S € 25.612, Canone € 5.000). Il test di sistema ora riporta la finestra a 1400px nel `setup`, perché dipendeva dall'ordine dei test.
 - Risultato: `bin/rails test` 184/184, `bin/rails test:system` 38/38.
+
+## Aggiunta successiva — Dipendenti e fatturato (dicembre 2026)
+
+### Novità nell'app
+- Nel tooltip ora compaiono **dipendenti e fatturato** di ogni progetto (es. "240" e "28,4M"). Resta "n.d." solo dove il dato manca: oggi i dipendenti di P15.
+- Le fatture verosimili mostrano dipendenti e fatturato plausibili, presi da un progetto reale scelto a caso ±25%. Non sono legati all'importo della fattura, in coerenza con il messaggio della pagina: il prezzo non dipende da organico o fatturato.
+
+### Dettagli
+- `projects-range.json`: `employees` e `revenue` valorizzati per P01–P16, legati solo agli id. **Fonti:**
+  - Anticipay per P03, P04, P05, P06, P07, P08, P10, P11, P12, P16;
+  - fonti pubbliche (Atoka, topaziende/Registro Imprese, aziende.it) per P01, P02, P09, P13, P14, P15.
+
+  P15 ha solo il fatturato: per i dipendenti era disponibile soltanto la fascia 50–99.
+- Verosimili: dipendenti e fatturato ora escono da un flusso casuale separato (`seed + 3`). Prima consumavano numeri dal flusso principale, e con i dati reali presenti avrebbero spostato tutte le barre. Il flusso principale continua a consumare gli stessi numeri di prima, quindi totali, Risorse, Canone e anni delle 42 verosimili sono identici.
+- Test:
+  - campi reali (15 dipendenti, 16 fatturati; P07 240 / 28.364.427);
+  - verosimili: barre invariate con o senza dati aziendali, valori nel range reale ±25%, fatturato sempre presente, dipendenti in proporzione ai reali;
+  - tooltip: P07 "240" e "28,4M", P14 "42M", P15 "n.d." e "6,3M".
+- Risultato: `bin/rails test` 185/185, `bin/rails test:system` 38/38.

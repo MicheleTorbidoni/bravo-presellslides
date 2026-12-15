@@ -123,7 +123,8 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_includes tip.text, "€ 22.900"
     assert_includes tip.text, "Dipendenti"
     assert_includes tip.text, "Fatturato"
-    assert_includes tip.text, "n.d."
+    assert_includes tip.text, "240"
+    assert_includes tip.text, "28,4M"
     assert tooltip_inside_viewport?
     assert_selector "[data-project-id].opacity-40", minimum: REAL
     page.save_screenshot("tmp/screenshots/projects-range-m22-tooltip-center-light.png")
@@ -131,7 +132,12 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     # The extreme bars: the tooltip shifts inwards instead of leaving the screen.
     tip = hover_bar("P14")
     assert_includes tip.text, "€ 9.000"
+    assert_includes tip.text, "42M"
     assert tooltip_inside_viewport?
+    # P15 has no headcount yet: shown as "n.d.".
+    tip = hover_bar("P15")
+    assert_includes tip.text, "n.d."
+    assert_includes tip.text, "6,3M"
     tip = hover_bar("P02")
     assert_includes tip.text, "€ 90.420"
     assert tooltip_inside_viewport?
