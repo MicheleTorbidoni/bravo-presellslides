@@ -525,7 +525,16 @@ class ContentConfigTest < ActiveSupport::TestCase
     assert_equal 15, projects.count { |p| p[:employees] }
     assert(projects.all? { |p| p[:revenue] })
 
+    projects.each do |p|
+      assert_match(/\A\d{4}-\d{2}\z/, p[:date])
+      assert_equal p[:year], p[:date][0, 4].to_i
+      assert p[:company].present?
+    end
+    assert_match(/\A\d{4}-\d{2}\z/, data[:today])
+
     p07 = projects.find { |p| p[:id] == "P07" }
+    assert_equal "2024-02", p07[:date]
+    assert_equal "VED SRL", p07[:company]
     assert_equal 240, p07[:employees]
     assert_equal 28_364_427, p07[:revenue]
     assert_equal 5000, p07[:subscription]
@@ -545,9 +554,9 @@ class ContentConfigTest < ActiveSupport::TestCase
     assert_equal "Canone", data[:texts][:legend][:subscription]
   end
 
-  test "projects-range.json stores no totals and no sensitive or excluded fields" do
+  test "projects-range.json stores no totals and no excluded fields (notes, licences, sale type)" do
     raw = JSON.parse(Rails.root.join("content/config/projects-range.json").read)
-    allowed = %w[id year resources analysis_services subscription employees revenue]
+    allowed = %w[id year date company resources analysis_services subscription employees revenue]
     raw["projects"].each do |p|
       assert_equal allowed.sort, p.keys.sort, "unexpected keys in #{p["id"]}"
       assert_match(/\AP\d{2}\z/, p["id"])

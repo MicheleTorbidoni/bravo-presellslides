@@ -115,7 +115,7 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     # A central bar (P07, € 53.512).
     tip = hover_bar("P07")
     assert_includes tip.text, "€ 53.512"
-    assert_includes tip.text, "2024"
+    assert_includes tip.text, "feb 2024" # month and year of the invoice
     assert_includes tip.text, "Analisi e Servizi"
     assert_includes tip.text, "€ 25.612" # Analisi e Servizi without the Canone
     # Each component also as a share of the total: 25.612 / 5.000 / 22.900 of 53.512.
@@ -277,6 +277,58 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     hover_bar("P02")
     page.save_screenshot("tmp/screenshots/projects-range-curve-trend-dark.png")
   ensure
+    set_theme("light")
+  end
+
+  test "the settings dialog shows the company and squeezes the dates into the last X months, and is remembered" do
+    visit projects_range_path
+    page.execute_script("localStorage.removeItem('projects-range-settings')")
+    set_theme("light")
+
+    tip = hover_bar("P07")
+    assert_includes tip.text, "feb 2024"
+    assert_not_includes tip.text, "VED SRL"
+
+    find("[data-testid='settings-button']").click
+    within("[data-testid='settings-dialog']") do
+      assert_text "Impostazioni"
+      find("input[name='show_company']").click
+      fill_in "months_window", with: "12"
+    end
+    page.save_screenshot("tmp/screenshots/projects-range-settings-light.png")
+    find("body").send_keys(:escape)
+    assert_no_selector "[data-testid='settings-dialog']"
+
+    tip = hover_bar("P07")
+    assert_includes tip.text, "VED SRL"
+    # Real feb 2024 → squeezed into the last 12 months (from dic 2026).
+    months = %w[gen feb mar apr mag giu lug ago set ott nov dic]
+    month_index = lambda do |label|
+      m, y = label.split
+      y.to_i * 12 + months.index(m)
+    end
+    today = month_index.call("#{months[Date.current.month - 1]} #{Date.current.year}")
+    shown = month_index.call(find("[data-testid='tooltip-month']").text)
+    assert_operator today - shown, :<=, 12
+    assert_operator today - shown, :>=, 0
+    page.save_screenshot("tmp/screenshots/projects-range-settings-tooltip-light.png")
+
+    # An old invoice (P02, giu 2022) stays within 12 months and remains older
+    # than a recent one (P14, giu 2026): the order is preserved.
+    p02 = month_index.call(hover_bar("P02").find("[data-testid='tooltip-month']").text)
+    p14 = month_index.call(hover_bar("P14").find("[data-testid='tooltip-month']").text)
+    assert_operator today - p02, :<=, 12
+    assert_operator p14, :>, p02
+
+    # A plausible invoice shows no company.
+    plausible = hover_bar("S01")
+    assert_equal "", plausible.find("[data-testid='tooltip-company']", visible: :all).text(:all).strip
+
+    # Remembered after a reload.
+    visit projects_range_path
+    assert_includes hover_bar("P07").text, "VED SRL"
+  ensure
+    page.execute_script("localStorage.removeItem('projects-range-settings')")
     set_theme("light")
   end
 

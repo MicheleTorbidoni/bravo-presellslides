@@ -257,6 +257,8 @@ module ContentConfig
         {
           id: p.fetch(:id),
           year: p.fetch(:year),
+          date: p[:date]&.slice(0, 7), # "YYYY-MM": invoices are dated by month
+          company: p[:company],
           resources: resources,
           analysis_services: analysis,
           subscription: subscription,
@@ -270,6 +272,9 @@ module ContentConfig
       end
       {
         texts: raw.fetch(:texts),
+        # The current month, from the server: the page's "last X months" setting
+        # is computed against it (never Date.now() during render — SSR).
+        today: Date.current.strftime("%Y-%m"),
         projects: projects,
         plausible_projects: ProjectsRange::Plausible.generate(
           projects, bands: raw.dig(:plausible, :bands) || []

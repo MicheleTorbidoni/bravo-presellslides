@@ -46,6 +46,14 @@ class ProjectsRangePlausibleTest < ActiveSupport::TestCase
     end
   end
 
+  test "plausible invoices get a month within their year and no company name" do
+    ContentConfig.projects_range[:plausible_projects].each do |p|
+      assert_match(/\A\d{4}-\d{2}\z/, p[:date])
+      assert_equal p[:year], p[:date][0, 4].to_i
+      assert_nil p[:company]
+    end
+  end
+
   test "is stable: the same invoices on every call" do
     assert_equal @plausible, ProjectsRange::Plausible.generate(@real)
     configured = ContentConfig.projects_range[:plausible_projects]

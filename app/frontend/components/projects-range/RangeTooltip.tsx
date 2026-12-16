@@ -30,11 +30,15 @@ export function RangeTooltip({
   xPct,
   stripRef,
   legend,
+  monthLabel,
+  showCompany = false,
 }: {
   project: RangeProject
   xPct: number
   stripRef: React.RefObject<HTMLDivElement | null>
   legend: ProjectsRangeTexts["legend"]
+  monthLabel: string // "feb 2024" (possibly remapped by the "last X months" setting)
+  showCompany?: boolean
 }) {
   const tipRef = React.useRef<HTMLDivElement>(null)
   const [pos, setPos] = React.useState<Position | null>(null)
@@ -63,7 +67,7 @@ export function RangeTooltip({
     const top = above ? -tipH - GAP : stripRect.height + GAP
 
     setPos({ left, top, arrowX, above })
-  }, [project, xPct, stripRef])
+  }, [project, xPct, stripRef, showCompany, monthLabel])
 
   const rows: [string, string][] = [
     ["Dipendenti", project.employees == null ? NOT_AVAILABLE : String(project.employees)],
@@ -99,7 +103,12 @@ export function RangeTooltip({
         <div className="font-display text-xl font-semibold leading-tight tabular-nums">
           {formatEuro(project.total)}
         </div>
-        <div className="text-xs leading-tight opacity-80">{project.year}</div>
+        <div className="flex items-baseline justify-between gap-3 text-xs leading-tight">
+          <span className="max-w-52 truncate text-left font-semibold" data-testid="tooltip-company">
+            {showCompany ? project.company : null}
+          </span>
+          <span className="shrink-0 opacity-80" data-testid="tooltip-month">{monthLabel}</span>
+        </div>
       </div>
       <dl className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-x-3 text-sm leading-snug">
         <dt className="flex items-center gap-2">
