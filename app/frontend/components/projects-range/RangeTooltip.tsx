@@ -8,6 +8,11 @@ import {
   type RangeProject,
 } from "@/lib/projects-range"
 
+// Share of the total as a whole percentage ("48%").
+function formatPercent(share: number): string {
+  return `${Math.round(share * 100)}%`
+}
+
 const VIEWPORT_MARGIN = 8 // px kept free between the tooltip and the screen edge
 const GAP = 10 // px between the tooltip's tip and the strip
 const ARROW = 8 // px, half-width of the tip triangle
@@ -25,11 +30,15 @@ export function RangeTooltip({
   xPct,
   stripRef,
   legend,
+  monthLabel,
+  showCompany = false,
 }: {
   project: RangeProject
   xPct: number
   stripRef: React.RefObject<HTMLDivElement | null>
   legend: ProjectsRangeTexts["legend"]
+  monthLabel: string // "feb 2024" (possibly remapped by the "last X months" setting)
+  showCompany?: boolean
 }) {
   const tipRef = React.useRef<HTMLDivElement>(null)
   const [pos, setPos] = React.useState<Position | null>(null)
@@ -58,7 +67,7 @@ export function RangeTooltip({
     const top = above ? -tipH - GAP : stripRect.height + GAP
 
     setPos({ left, top, arrowX, above })
-  }, [project, xPct, stripRef])
+  }, [project, xPct, stripRef, showCompany, monthLabel])
 
   const rows: [string, string][] = [
     ["Dipendenti", project.employees == null ? NOT_AVAILABLE : String(project.employees)],
@@ -94,24 +103,32 @@ export function RangeTooltip({
         <div className="font-display text-xl font-semibold leading-tight tabular-nums">
           {formatEuro(project.total)}
         </div>
-        <div className="text-xs leading-tight opacity-80">{project.year}</div>
+        <div className="flex items-baseline justify-between gap-3 text-xs leading-tight">
+          <span className="max-w-52 truncate text-left font-semibold" data-testid="tooltip-company">
+            {showCompany ? project.company : null}
+          </span>
+          <span className="shrink-0 opacity-80" data-testid="tooltip-month">{monthLabel}</span>
+        </div>
       </div>
-      <dl className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-6 text-sm leading-snug">
+      <dl className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-x-3 text-sm leading-snug">
         <dt className="flex items-center gap-2">
           <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-chart-analysis ring-2 ring-page/70" />
           {legend.analysis}
         </dt>
-        <dd className="m-0 text-right tabular-nums">{formatEuro(project.analysis_net)}</dd>
+        <dd className="m-0 pl-3 text-right tabular-nums">{formatEuro(project.analysis_net)}</dd>
+        <dd className="m-0 w-9 text-right tabular-nums opacity-80">{formatPercent(project.analysis_net / project.total)}</dd>
         <dt className="flex items-center gap-2">
           <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-chart-subscription ring-2 ring-page/70" />
           {legend.subscription}
         </dt>
-        <dd className="m-0 text-right tabular-nums">{formatEuro(project.subscription)}</dd>
+        <dd className="m-0 pl-3 text-right tabular-nums">{formatEuro(project.subscription)}</dd>
+        <dd className="m-0 w-9 text-right tabular-nums opacity-80">{formatPercent(project.subscription_share)}</dd>
         <dt className="flex items-center gap-2">
           <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-chart-resources ring-2 ring-page/70" />
           {legend.resources}
         </dt>
-        <dd className="m-0 text-right tabular-nums">{formatEuro(project.resources)}</dd>
+        <dd className="m-0 pl-3 text-right tabular-nums">{formatEuro(project.resources)}</dd>
+        <dd className="m-0 w-9 text-right tabular-nums opacity-80">{formatPercent(project.resources_share)}</dd>
       </dl>
       <dl className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-6 border-t border-page/30 pt-1.5 text-sm leading-snug">
         {rows.map(([label, value]) => (

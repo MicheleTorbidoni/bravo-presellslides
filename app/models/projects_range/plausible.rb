@@ -78,8 +78,11 @@ module ProjectsRange
 
       sub_rng = Random.new(seed + 2)
       company_rng = Random.new(seed + 3)
+      date_rng = Random.new(seed + 4)
       (density + fill).map do |invoice|
-        with_company_data(company_rng, with_subscription(sub_rng, invoice, real_projects), real_projects)
+        invoice = with_subscription(sub_rng, invoice, real_projects)
+        invoice = with_company_data(company_rng, invoice, real_projects)
+        with_date(date_rng, invoice)
       end
     end
 
@@ -93,6 +96,13 @@ module ProjectsRange
         employees: plausible_value(rng, real_projects, :employees)&.round,
         revenue: plausible_value(rng, real_projects, :revenue)&.round(-4)
       )
+    end
+
+    # A random month within the invoice's year (own stream, seed + 4, so nothing
+    # else moves). No company name: plausible invoices have none.
+    def with_date(rng, invoice)
+      month = rng.rand(1..12)
+      invoice.merge(date: format("%04d-%02d", invoice[:year], month), company: nil)
     end
 
     # Adds the Canone to an invoice: a real subscription share jittered ±20%,
