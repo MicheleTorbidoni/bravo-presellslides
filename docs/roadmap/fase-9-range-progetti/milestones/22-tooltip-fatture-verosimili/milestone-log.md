@@ -150,3 +150,25 @@
   - hover sulla barra → colonne attive in entrambi gli istogrammi, hover sulla colonna → barra attiva;
   - screenshot chiaro e scuro.
 - Risultato: `bin/rails test` 185/185, `bin/rails test:system` 39/39.
+
+## Aggiunta successiva — Curva e "crescita lineare" (dicembre 2026)
+
+### Novità nell'app
+- Quando almeno un istogramma è acceso, accanto alle icone compaiono due nuovi pulsanti, entrambi spenti a ogni apertura:
+  - **Curva/istogramma**: disegna fatturato e dipendenti come una **curva** (una linea che unisce un pallino per progetto, da sinistra a destra) invece che a colonne. Serve a confrontare le due rese e scegliere quella più efficace; l'altra verrà poi rimossa.
+  - **Crescita lineare**: sovrappone a entrambi i grafici una **linea tratteggiata** dal valore più basso, all'estremo sinistro, al valore più alto, all'estremo destro. Rappresenta la percezione "più organico/fatturato = più spesa", da confrontare con l'andamento reale.
+- Anche in modalità curva l'hover evidenzia il pallino del progetto, in sincronia con la barra.
+
+### Dettagli
+- `RangeHistogram.tsx`: nuove prop `mode` (`"bars"` | `"curve"`) e `showTrend`.
+  - La curva e la linea sono un SVG sovrapposto (`viewBox 0 0 100 100`, `preserveAspectRatio="none"`, `vector-effect: non-scaling-stroke`), con le stesse x (`xPercent`) e le stesse altezze delle colonne.
+  - I pallini sono elementi HTML (restano tondi a qualsiasi larghezza) e portano `data-histogram-id`, quindi hover e test funzionano come per le colonne.
+- **La linea è dritta sullo schermo**: con la scala logaritmica non corrisponde a una crescita lineare in euro. È una guida visiva della percezione. Se servisse fedele ai valori, va resa la scala lineare.
+- Icone lucide: `ChartColumn` / `ChartSpline` (cambia con la modalità), `TrendingUp`.
+- Test di sistema:
+  - i pulsanti appaiono solo con un istogramma acceso;
+  - la modalità curva mostra una curva per grafico e i pallini allineati alle barre;
+  - la linea compare su entrambi i grafici e resta tornando alle colonne;
+  - l'hover sincronizza i pallini;
+  - screenshot chiaro e scuro.
+- Risultato: `bin/rails test` 185/185, `bin/rails test:system` 40/40.
