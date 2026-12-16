@@ -118,6 +118,10 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_includes tip.text, "2024"
     assert_includes tip.text, "Analisi e Servizi"
     assert_includes tip.text, "€ 25.612" # Analisi e Servizi without the Canone
+    # Each component also as a share of the total: 25.612 / 5.000 / 22.900 of 53.512.
+    assert_includes tip.text, "48%"
+    assert_includes tip.text, "9%"
+    assert_includes tip.text, "43%"
     assert_includes tip.text, "Canone"
     assert_includes tip.text, "€ 5.000"
     assert_includes tip.text, "€ 22.900"
@@ -199,8 +203,14 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='revenue-histogram'] [data-histogram-id='P07']"), 1
     assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='employees-histogram'] [data-histogram-id='P07']"), 1
 
-    # Hovering a bar highlights its columns in both histograms.
+    # Y axis: five labelled ticks per chart (bottom, quartiles, top).
+    assert_selector "[data-testid='revenue-histogram'] [data-axis-tick]", count: 5
+    assert_selector "[data-testid='employees-histogram'] [data-axis-tick]", count: 5
+
+    # Hovering a bar highlights its columns in both histograms and shows their values.
     hover_bar("P07")
+    assert_selector "[data-testid='revenue-histogram-value']", text: "28,4M"
+    assert_selector "[data-testid='employees-histogram-value']", text: "240"
     assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P07'][data-active]"
     assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P07'][data-active]"
     page.save_screenshot("tmp/screenshots/projects-range-histograms-light.png")
@@ -241,6 +251,9 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='revenue-histogram'] [data-histogram-id='P07']"), 1
 
     find("[data-testid='trend-toggle']").click
+    hover_bar("P04")
+    assert_selector "[data-testid='revenue-histogram-value']", text: "14,8M"
+    assert_selector "[data-testid='employees-histogram-value']", text: "71"
     assert_selector "[data-testid='revenue-histogram-trend']"
     assert_selector "[data-testid='employees-histogram-trend']"
 
