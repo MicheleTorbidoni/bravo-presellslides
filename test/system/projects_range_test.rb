@@ -220,6 +220,53 @@ class ProjectsRangeTest < ApplicationSystemTestCase
     set_theme("light")
   end
 
+  test "the histograms can be drawn as a curve and overlaid with the linear-growth line" do
+    visit projects_range_path
+    set_theme("light")
+    # The curve and trend toggles only appear once a histogram is shown.
+    assert_no_selector "[data-testid='curve-toggle']"
+    assert_no_selector "[data-testid='trend-toggle']"
+
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    assert_selector "[data-testid='curve-toggle'][aria-pressed='false']"
+    assert_no_selector "[data-testid='revenue-histogram-curve']"
+
+    find("[data-testid='curve-toggle']").click
+    assert_selector "[data-testid='revenue-histogram-curve']"
+    assert_selector "[data-testid='employees-histogram-curve']"
+    # One dot per project with a value, still aligned with the bar above.
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id]", count: REAL + PLAUSIBLE
+    x = ->(sel) { page.evaluate_script("(() => { const r = document.querySelector(#{sel.to_json}).getBoundingClientRect(); return r.left + r.width / 2 })()") }
+    assert_in_delta x.call("[data-project-id='P07']"), x.call("[data-testid='revenue-histogram'] [data-histogram-id='P07']"), 1
+
+    find("[data-testid='trend-toggle']").click
+    assert_selector "[data-testid='revenue-histogram-trend']"
+    assert_selector "[data-testid='employees-histogram-trend']"
+
+    hover_bar("P07")
+    assert_selector "[data-testid='revenue-histogram'] [data-histogram-id='P07'][data-active]"
+    assert_selector "[data-testid='employees-histogram'] [data-histogram-id='P07'][data-active]"
+    page.save_screenshot("tmp/screenshots/projects-range-curve-trend-light.png")
+
+    # Back to columns: the trend line stays.
+    find("[data-testid='curve-toggle']").click
+    assert_no_selector "[data-testid='revenue-histogram-curve']"
+    assert_selector "[data-testid='revenue-histogram-trend']"
+    hover_bar("P07")
+    page.save_screenshot("tmp/screenshots/projects-range-bars-trend-light.png")
+
+    set_theme("dark")
+    find("[data-testid='revenue-toggle']").click
+    find("[data-testid='employees-toggle']").click
+    find("[data-testid='curve-toggle']").click
+    find("[data-testid='trend-toggle']").click
+    hover_bar("P02")
+    page.save_screenshot("tmp/screenshots/projects-range-curve-trend-dark.png")
+  ensure
+    set_theme("light")
+  end
+
   test "at phone width the page has no horizontal scroll" do
     page.driver.browser.manage.window.resize_to(390, 900)
     visit projects_range_path

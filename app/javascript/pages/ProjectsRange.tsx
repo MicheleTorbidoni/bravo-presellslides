@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react"
 import { Head } from "@inertiajs/react"
-import { Euro, Layers, Users } from "lucide-react"
+import { ChartColumn, ChartSpline, Euro, Layers, TrendingUp, Users } from "lucide-react"
 import { AppShell } from "@/components/AppShell"
 import { RangeHistogram } from "@/components/projects-range/RangeHistogram"
 import { RangeStrip } from "@/components/projects-range/RangeStrip"
@@ -31,6 +31,11 @@ export default function ProjectsRange({
   // The two histograms under the strip: off on every visit, never remembered.
   const [showRevenue, setShowRevenue] = useState(false)
   const [showEmployees, setShowEmployees] = useState(false)
+  // Histograms as columns or as a curve (to compare and then keep one), and the
+  // "linear growth" perception line over both. Off on every visit.
+  const [asCurve, setAsCurve] = useState(false)
+  const [showTrend, setShowTrend] = useState(false)
+  const anyHistogram = showRevenue || showEmployees
   // Hovered project, shared by the strip and the histograms.
   const [activeId, setActiveId] = useState<string | null>(null)
   const revenueOf = useCallback((p: RangeProject) => p.revenue, [])
@@ -96,6 +101,26 @@ export default function ProjectsRange({
           >
             <Users className="h-4 w-4" />
           </IconToggle>
+          {anyHistogram && (
+            <>
+              <IconToggle
+                pressed={asCurve}
+                onToggle={() => setAsCurve((v) => !v)}
+                label={asCurve ? "Mostra come istogramma" : "Mostra come curva"}
+                testId="curve-toggle"
+              >
+                {asCurve ? <ChartSpline className="h-4 w-4" /> : <ChartColumn className="h-4 w-4" />}
+              </IconToggle>
+              <IconToggle
+                pressed={showTrend}
+                onToggle={() => setShowTrend((v) => !v)}
+                label="Mostra la crescita lineare"
+                testId="trend-toggle"
+              >
+                <TrendingUp className="h-4 w-4" />
+              </IconToggle>
+            </>
+          )}
           <IconToggle
             pressed={withPlausible}
             onToggle={() => setWithPlausible((v) => !v)}
@@ -127,6 +152,8 @@ export default function ProjectsRange({
             format={formatCompact}
             activeId={activeId}
             onActiveChange={setActiveId}
+            mode={asCurve ? "curve" : "bars"}
+            showTrend={showTrend}
           />
         )}
         {showEmployees && (
@@ -141,6 +168,8 @@ export default function ProjectsRange({
             format={(v) => String(Math.round(v))}
             activeId={activeId}
             onActiveChange={setActiveId}
+            mode={asCurve ? "curve" : "bars"}
+            showTrend={showTrend}
           />
         )}
       </div>
