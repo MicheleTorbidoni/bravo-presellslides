@@ -172,3 +172,35 @@
   - l'hover sincronizza i pallini;
   - screenshot chiaro e scuro.
 - Risultato: `bin/rails test` 185/185, `bin/rails test:system` 40/40.
+
+## Aggiunta successiva — Assi, percentuali e impostazioni (dicembre 2026)
+
+### Novità nell'app
+- I grafici di **fatturato e dipendenti** sono più alti (circa 176px su desktop), così la volatilità si vede meglio.
+- Hanno un **asse Y** con 5 valori: minimo, quartili e massimo della scala logaritmica, con linee guida tratteggiate.
+- In hover compare il **valore del progetto** sul suo nodo (o colonna) in entrambi i grafici, per esempio "28,4M" e "240".
+- Nel riquadro, accanto agli importi di Analisi e Servizi, Canone e Risorse c'è la **percentuale sul totale**.
+- Nuovo pulsante **Impostazioni** (icona a cursori) che apre un dialog con due opzioni, ricordate nel browser:
+  - **Mostra la ragione sociale nel riquadro.** Le fatture verosimili non ne hanno (scelta dell'utente), quindi con l'opzione attiva si distinguono dalle reali.
+  - **Disponi le fatture negli ultimi X mesi.** Nel riquadro al posto dell'anno c'è sempre "mese anno". Con il campo vuoto è la data reale. Con un numero, l'età di ogni fattura è scalata in proporzione: la più vecchia finisce a X mesi fa, l'ordine e l'alternanza delle date restano quelli reali e nessuna va oltre X mesi.
+
+### Dettagli
+- `projects-range.json`: nuovi campi `date` (mese reale della fattura, dall'Excel) e `company` (ragione sociale, dall'Excel).
+  - **Questo supera la regola del PRD "nessun nome cliente nel repo"**: è una decisione esplicita dell'utente, presa quando ha chiesto l'opzione. I nomi ora sono nella storia git.
+- `ContentConfig.projects_range`: in più `date` (`YYYY-MM`), `company` e `today` (mese corrente dal server). `today` viene dal server per non usare `Date.now()` durante il render (SSR).
+- Verosimili: `date` è un mese casuale nel loro anno, su un flusso separato (`seed + 4`), e `company` è `nil`. Le barre non si spostano.
+- `lib/projects-range.ts`: `monthIndex`, `formatMonth` ("feb 2024") e `displayMonths`. La compressione è calcolata su tutte le fatture (reali + verosimili), così non cambia con l'interruttore.
+- Impostazioni salvate in `localStorage` (`projects-range-settings`) con try/catch. Vengono lette dopo il mount, quindi l'SSR usa sempre i default.
+- Il dialog usa le primitive `Dialog`, `Checkbox` e `Input` del design system.
+- Tooltip: ragione sociale a sinistra e mese a destra sulla stessa riga, così l'altezza non cresce e il riquadro resta sopra la striscia.
+- Test:
+  - dati: data e ragione sociale per P01–P16; verosimili con mese nel loro anno e senza nome;
+  - sistema:
+    - tacche dell'asse Y;
+    - valore sul nodo in hover;
+    - percentuali nel tooltip (48% / 9% / 43% per P07);
+    - dialog: ragione sociale visibile;
+    - 12 mesi: date dentro la finestra e ordine preservato;
+    - verosimile senza nome;
+    - impostazioni ricordate dopo la ricarica.
+- Risultato: `bin/rails test` 186/186, `bin/rails test:system` 41/41.

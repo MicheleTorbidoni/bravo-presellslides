@@ -32,12 +32,16 @@ export function RangeStrip({
   legend,
   activeId,
   onActiveChange,
+  monthLabelOf,
+  showCompany = false,
 }: {
   projects: RangeProject[]
   range: Range
   legend: ProjectsRangeTexts["legend"]
   activeId: string | null
   onActiveChange: (id: string | null) => void
+  monthLabelOf: (p: RangeProject) => string
+  showCompany?: boolean
 }) {
   const stripRef = React.useRef<HTMLDivElement>(null)
   const setActiveId = onActiveChange
@@ -97,6 +101,8 @@ export function RangeStrip({
             xPct={xPercent(active.total, range)}
             stripRef={stripRef}
             legend={legend}
+            monthLabel={monthLabelOf(active)}
+            showCompany={showCompany}
           />
         )}
       </div>

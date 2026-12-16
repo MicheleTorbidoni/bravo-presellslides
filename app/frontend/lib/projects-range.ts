@@ -9,6 +9,8 @@ export type RangeProject = {
   analysis_services: number // incl. the Canone (Excel: Macro + Canone + Servizi)
   subscription: number // the Canone
   analysis_net: number // analysis_services without the Canone
+  date: string // "YYYY-MM"
+  company: string | null // null on plausible invoices
   total: number
   resources_share: number
   subscription_share: number
@@ -90,4 +92,41 @@ export function nearestProject<T extends { total: number }>(
     }
   }
   return bestDistance <= maxDistancePx ? best : null
+}
+
+// --- Dates ---------------------------------------------------------------
+
+const MONTHS = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"]
+
+// "2024-02" → months since year 0 (2024 * 12 + 1).
+export function monthIndex(yyyyMm: string): number {
+  const [y, m] = yyyyMm.split("-").map(Number)
+  return y * 12 + (m - 1)
+}
+
+// Months-since-year-0 → "feb 2024".
+export function formatMonth(index: number): string {
+  return `${MONTHS[((index % 12) + 12) % 12]} ${Math.floor(index / 12)}`
+}
+
+// The month shown for each invoice. With no window (null/0) it is the real
+// one. With a window of X months, every invoice's age (today − date) is scaled
+// proportionally so the oldest of `all` falls X months ago: the relative order
+// and the interleaving of dates stay as they are, but nothing goes back more
+// than X months. `all` should be every invoice (real + plausible), so the
+// mapping does not change when the plausible toggle does.
+export function displayMonths(
+  all: { id: string; date: string }[],
+  today: string,
+  windowMonths: number | null,
+): Map<string, number> {
+  const now = monthIndex(today)
+  const ages = all.map((p) => [p.id, Math.max(0, now - monthIndex(p.date))] as const)
+  if (!windowMonths || windowMonths <= 0) {
+    return new Map(ages.map(([id, age]) => [id, now - age]))
+  }
+  const maxAge = Math.max(1, ...ages.map(([, age]) => age))
+  return new Map(
+    ages.map(([id, age]) => [id, now - Math.round((age * windowMonths) / maxAge)]),
+  )
 }

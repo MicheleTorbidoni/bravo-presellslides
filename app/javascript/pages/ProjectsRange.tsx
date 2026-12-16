@@ -1,12 +1,23 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Head } from "@inertiajs/react"
-import { ChartColumn, ChartSpline, Euro, Layers, TrendingUp, Users } from "lucide-react"
+import { ChartColumn, ChartSpline, Euro, Layers, Settings2, TrendingUp, Users } from "lucide-react"
 import { AppShell } from "@/components/AppShell"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { RangeHistogram } from "@/components/projects-range/RangeHistogram"
 import { RangeStrip } from "@/components/projects-range/RangeStrip"
 import { cn } from "@/lib/utils"
 import {
+  displayMonths,
   formatCompact,
+  formatMonth,
   rangeOf,
   type ProjectsRangeTexts,
   type RangeProject,
@@ -20,7 +31,9 @@ export default function ProjectsRange({
   texts,
   projects,
   plausible_projects,
+  today,
 }: {
+  today: string // "YYYY-MM", from the server
   texts: ProjectsRangeTexts
   projects: RangeProject[]
   plausible_projects: RangeProject[]
@@ -36,6 +49,34 @@ export default function ProjectsRange({
   const [asCurve, setAsCurve] = useState(false)
   const [showTrend, setShowTrend] = useState(false)
   const anyHistogram = showRevenue || showEmployees
+
+  // Settings dialog (remembered in this browser): show the company name in the
+  // tooltip, and squeeze the invoice dates into the last X months.
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
+  useEffect(() => {
+    setSettings(loadSettings()) // after mount: the SSR render uses the defaults
+  }, [])
+  const updateSettings = (patch: Partial<Settings>) =>
+    setSettings((s) => {
+      const next = { ...s, ...patch }
+      saveSettings(next)
+      return next
+    })
+
+  // Month shown per invoice, computed on every invoice (real + plausible) so it
+  // doesn't change with the plausible toggle.
+  const months = useMemo(
+    () => displayMonths([...projects, ...plausible_projects], today, settings.monthsWindow),
+    [projects, plausible_projects, today, settings.monthsWindow],
+  )
+  const monthLabelOf = useCallback(
+    (p: RangeProject) => {
+      const m = months.get(p.id)
+      return m == null ? String(p.year) : formatMonth(m)
+    },
+    [months],
+  )
   // Hovered project, shared by the strip and the histograms.
   const [activeId, setActiveId] = useState<string | null>(null)
   const revenueOf = useCallback((p: RangeProject) => p.revenue, [])
@@ -122,6 +163,14 @@ export default function ProjectsRange({
             </>
           )}
           <IconToggle
+            pressed={settingsOpen}
+            onToggle={() => setSettingsOpen(true)}
+            label="Impostazioni"
+            testId="settings-button"
+          >
+            <Settings2 className="h-4 w-4" />
+          </IconToggle>
+          <IconToggle
             pressed={withPlausible}
             onToggle={() => setWithPlausible((v) => !v)}
             label="Includi progetti di esempio"
@@ -139,6 +188,8 @@ export default function ProjectsRange({
           legend={texts.legend}
           activeId={activeId}
           onActiveChange={setActiveId}
+          monthLabelOf={monthLabelOf}
+          showCompany={settings.showCompany}
         />
         {showRevenue && (
           <RangeHistogram
@@ -173,6 +224,49 @@ export default function ProjectsRange({
           />
         )}
       </div>
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent data-testid="settings-dialog">
+          <DialogHeader>
+            <DialogTitle>Impostazioni</DialogTitle>
+            <DialogDescription>
+              Valgono solo in questo browser e restano salvate per le prossime aperture.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4 space-y-5">
+            <label className="flex items-center gap-3 font-normal text-ink-body">
+              <Checkbox
+                name="show_company"
+                checked={settings.showCompany}
+                onChange={(e) => updateSettings({ showCompany: e.target.checked })}
+              />
+              Mostra la ragione sociale nel riquadro
+            </label>
+            <div>
+              <label htmlFor="months_window">Disponi le fatture negli ultimi … mesi</label>
+              <Input
+                id="months_window"
+                name="months_window"
+                type="number"
+                min={1}
+                max={120}
+                inputMode="numeric"
+                placeholder="Date reali"
+                className="mt-1.5 max-w-40"
+                value={settings.monthsWindow ?? ""}
+                onChange={(e) => {
+                  const n = parseInt(e.target.value, 10)
+                  updateSettings({ monthsWindow: Number.isFinite(n) && n > 0 ? Math.min(n, 120) : null })
+                }}
+              />
+              <p className="mt-1.5 text-sm text-ink-muted">
+                Vuoto: mese e anno reali. Con un numero, le date vengono avvicinate in proporzione
+                (l'ordine e l'alternanza restano quelli reali) e nessuna va oltre quei mesi.
+              </p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   )
 }
@@ -209,4 +303,33 @@ function IconToggle({
       {children}
     </button>
   )
+}
+
+type Settings = { showCompany: boolean; monthsWindow: number | null }
+const DEFAULT_SETTINGS: Settings = { showCompany: false, monthsWindow: null }
+const SETTINGS_KEY = "projects-range-settings"
+
+// localStorage can be missing or throw (private mode, blocked storage): fall
+// back to the defaults and keep the page working.
+function loadSettings(): Settings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY)
+    if (!raw) return DEFAULT_SETTINGS
+    const parsed = JSON.parse(raw) as Partial<Settings>
+    return {
+      showCompany: parsed.showCompany === true,
+      monthsWindow:
+        typeof parsed.monthsWindow === "number" && parsed.monthsWindow > 0 ? parsed.monthsWindow : null,
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+function saveSettings(settings: Settings) {
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    // ignore: the setting simply won't be remembered
+  }
 }
